@@ -1,4 +1,4 @@
-const CACHE_NAME = 'token-v2-offline-v6';
+const CACHE_NAME = 'token-v2-offline-v10';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -20,6 +20,7 @@ const PRECACHE_ASSETS = [
   '/static/fonts/geist.woff2',
   '/static/fonts/geist-mono.woff2',
   '/static/icon.svg',
+  '/static/icon-full.svg',
   '/static/favicon-16x16.png',
   '/static/favicon-32x32.png',
   '/static/favicon.ico',

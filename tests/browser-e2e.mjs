@@ -206,7 +206,7 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     assert.equal(simResult.replace(/\n/g, '').length, 20, 'Interactive simulation must reveal 20 characters');
     await client.evalJS('window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))');
 
-    // 2. Mobile Landing Check (375x812)
+    // 2. Mobile Landing Check (375x812 -> same responsive acid UI without separate mobile app shell)
     await client.send('Emulation.setDeviceMetricsOverride', {
       width: 375,
       height: 812,
@@ -217,15 +217,19 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     await new Promise((r) => setTimeout(r, 350));
 
     const mobileLanding = await client.evalJS(`(() => {
-      const blocks = Array.from(document.querySelectorAll('.sheet .block, .sheet .end'));
+      const blocks = Array.from(document.querySelectorAll('.sheet .block'));
       const stuckInvisible = blocks.filter(el => getComputedStyle(el).opacity === '0').length;
       return {
         overflow: document.documentElement.scrollWidth > window.innerWidth,
-        stuckInvisible
+        stuckInvisible,
+        hasGl: !!document.getElementById('gl'),
+        hasMobileAppShell: !!document.getElementById('m-app')
       };
     })()`);
     assert.equal(mobileLanding.overflow, false, 'Mobile landing (375px) must not horizontally overflow');
     assert.equal(mobileLanding.stuckInvisible, 0, 'No landing sections may remain invisible on mobile');
+    assert.equal(mobileLanding.hasGl, true, 'Responsive WebGL canvas must stay present on mobile');
+    assert.equal(mobileLanding.hasMobileAppShell, false, 'Separate #m-app mobile shell must be removed');
 
     // 3. Navigate to /app/ on Mobile (375x812)
     await client.send('Page.navigate', { url: `${baseUrl}/app/` });
@@ -331,7 +335,7 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     const storedAfterWipe = await client.evalJS('localStorage.getItem("token_v2_vault")');
     assert.equal(storedAfterWipe, null);
 
-    // 4. Fresh Mobile Load (390x844, Touch) verifying WebGL canvas sizing, chapter rail scroll, & hold reveal
+    // 4. Fresh Mobile Load (390x844, Touch) verifying responsive WebGL canvas & #hold simulator
     await client.send('Emulation.setDeviceMetricsOverride', {
       width: 390,
       height: 844,
@@ -342,7 +346,7 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     await client.send('Page.navigate', { url: `${baseUrl}/` });
     await waitFor(() => client.evalJS('document.readyState === "complete" && !!document.getElementById("gl")'));
     await new Promise((r) => setTimeout(r, 250));
-    const mobileStudio = await client.evalJS(`(() => {
+    const mobileResponsive = await client.evalJS(`(() => {
       const c = document.getElementById('gl');
       return {
         overflow: document.documentElement.scrollWidth > window.innerWidth,
@@ -352,9 +356,9 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
         ch: c.height
       };
     })()`);
-    assert.equal(mobileStudio.overflow, false, 'Fresh mobile studio landing must not overflow');
-    assert.ok(mobileStudio.rectW > 300 && mobileStudio.rectH > 600, 'Mobile WebGL canvas must fill viewport');
-    assert.ok(mobileStudio.cw > 0 && mobileStudio.ch > 0, 'Mobile WebGL drawing buffer must be sized');
+    assert.equal(mobileResponsive.overflow, false, 'Fresh mobile view must not overflow');
+    assert.ok(mobileResponsive.rectW > 300 && mobileResponsive.rectH > 600, 'Mobile WebGL canvas must fill viewport');
+    assert.ok(mobileResponsive.cw > 0 && mobileResponsive.ch > 0, 'Mobile WebGL drawing buffer must be sized');
 
     await client.evalJS(`(() => {
       document.getElementById('hold').dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));

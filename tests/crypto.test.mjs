@@ -255,6 +255,7 @@ test('HTML DOM IDs, CSP purity, static assets, Service Worker, _headers, and JS 
     'static/favicon-16x16.png',
     'static/favicon.ico',
     'static/icon.svg',
+    'static/icon-full.svg',
     'static/sm.svg',
     'static/md.svg',
     'static/xl.svg',

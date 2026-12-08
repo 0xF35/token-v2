@@ -13,34 +13,35 @@
 }
 
 :root {
-  --bg: #f2f2f5;
-  --bg-subtle: #e9e9ef;
-  --surface: #ffffff;
-  --surface-muted: #f7f7fa;
-  --ink: #0c0b12;
-  --ink-secondary: #5d5b69;
-  --ink-muted: #5d5b69;
-  --border: rgba(12, 11, 18, 0.12);
-  --border-strong: rgba(12, 11, 18, 0.22);
-  --accent: #5121e8;
-  --accent-hover: #4118c4;
-  --accent-tint: rgba(81, 33, 232, 0.08);
-  --accent-border: rgba(81, 33, 232, 0.24);
-  --success: #047857;
-  --success-tint: #ecfdf5;
-  --warning: #b45309;
-  --warning-tint: #fffbeb;
-  --danger: #be123c;
-  --danger-tint: #fff1f2;
+  --bg: #050605;
+  --bg-subtle: #0d100c;
+  --surface: #111410;
+  --surface-muted: #161a14;
+  --ink: #eef5e6;
+  --ink-secondary: #98a38f;
+  --ink-muted: #98a38f;
+  --border: rgba(198, 255, 0, 0.22);
+  --border-strong: rgba(198, 255, 0, 0.42);
+  --accent: #c6ff00;
+  --accent-hover: #d7ff4d;
+  --accent-tint: rgba(198, 255, 0, 0.12);
+  --accent-border: rgba(198, 255, 0, 0.36);
+  --success: #c6ff00;
+  --success-tint: rgba(198, 255, 0, 0.12);
+  --warning: #facc15;
+  --warning-tint: rgba(250, 204, 21, 0.12);
+  --danger: #fb7185;
+  --danger-tint: rgba(251, 113, 133, 0.14);
   --font-display: 'Geist', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: 'GeistMono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
-  --shadow-xs: 0 1px 2px rgba(12, 11, 18, 0.04);
-  --shadow-md: 0 14px 36px rgba(12, 11, 18, 0.06);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 18px 48px rgba(0, 0, 0, 0.65);
   --x: clamp(20px, 6vw, 104px);
+  color-scheme: dark;
 }
 
 *, *::before, *::after {
@@ -59,7 +60,9 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
+  background:
+    radial-gradient(circle at 50% -10%, rgba(198, 255, 0, 0.08), transparent 48%),
+    var(--bg);
   color: var(--ink);
   font: 400 16px/1.6 var(--font-sans);
   overflow-x: clip;
@@ -79,12 +82,12 @@ a, button, input {
 .hidden { display: none !important; }
 .mono { font-family: var(--font-mono); }
 
-/* Header matching token-v2-studio */
+/* Header matching token-v2-acid */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(8, 10, 7, 0.88);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
@@ -133,25 +136,23 @@ a, button, input {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: 99px;
+  border: 1px solid var(--accent);
   padding: 8px 20px;
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  background: rgba(198, 255, 0, 0.06);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .pill-nav:hover {
-  border-color: var(--ink);
-  background: #ffffff;
+  background: var(--accent);
+  color: #050605;
 }
 
-/* Studio Pill Buttons */
+/* Acid Chamfered & Dark Studio Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -162,8 +163,7 @@ a, button, input {
   font-size: 0.94rem;
   line-height: 1;
   min-height: 48px;
-  padding: 0.8rem 1.6rem;
-  border-radius: 99px;
+  padding: 0.8rem 1.5rem;
   border: 1px solid transparent;
   cursor: pointer;
   text-decoration: none;
@@ -180,33 +180,37 @@ a, button, input {
 }
 
 .btn-primary {
-  background: var(--ink);
-  color: #ffffff;
+  background: var(--accent);
+  color: #050605;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
 
 .btn-primary:hover {
-  background: var(--accent);
+  background: #ffffff;
+  color: #050605;
 }
 
 .btn-outline {
-  background: var(--surface);
+  background: var(--surface-muted);
   border-color: var(--border);
+  border-radius: 8px;
   color: var(--ink);
 }
 
 .btn-outline:hover {
-  background: var(--surface-muted);
-  border-color: var(--ink);
+  background: rgba(198, 255, 0, 0.1);
+  border-color: var(--accent);
 }
 
 .btn-danger {
   background: var(--danger-tint);
-  border-color: #fecdd3;
+  border-color: rgba(251, 113, 133, 0.4);
+  border-radius: 8px;
   color: var(--danger);
 }
 
 .btn-danger:hover {
-  background: #ffe4e6;
+  background: rgba(251, 113, 133, 0.25);
   border-color: var(--danger);
 }
 
@@ -217,7 +221,7 @@ a, button, input {
   font-size: 0.7rem;
   font-weight: 500;
   padding: 0.22rem 0.65rem;
-  border-radius: 99px;
+  border-radius: 4px;
   background: var(--surface-muted);
   color: var(--ink-secondary);
   border: 1px solid var(--border);
@@ -232,7 +236,7 @@ a, button, input {
 .pill-tag.warning {
   background: var(--warning-tint);
   color: var(--warning);
-  border-color: #fde68a;
+  border-color: rgba(250, 204, 21, 0.35);
 }
 
 /* Vault Container */
@@ -279,12 +283,12 @@ a, button, input {
 }
 
 .step-dot.active { color: var(--accent); }
-.step-dot.done { color: var(--success); }
+.step-dot.done { color: var(--ink); }
 
 .step-line {
   width: 22px;
   height: 1px;
-  background: var(--border-strong);
+  background: var(--border);
 }
 
 .vault-head {
@@ -294,8 +298,8 @@ a, button, input {
 
 .vault-title {
   font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 300;
+  font-size: 1.65rem;
+  font-weight: 400;
   letter-spacing: -0.04em;
   line-height: 1.1;
   margin: 0 0 0.45rem;
@@ -338,14 +342,20 @@ a, button, input {
 .input-control {
   width: 100%;
   min-height: 46px;
-  background: var(--surface);
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--ink);
+  caret-color: var(--accent);
   font-family: var(--font-sans);
   font-size: 1rem; /* >=16px prevents iOS Safari auto-zoom */
   padding: 0.65rem 0.9rem;
   transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.input-control::placeholder {
+  color: var(--ink-muted);
+  opacity: 0.55;
 }
 
 .input-control.has-icon { padding-right: 2.85rem; }
@@ -354,16 +364,17 @@ a, button, input {
 .input-control.mono-input {
   font-family: var(--font-mono);
   font-size: 0.95rem;
+  color: var(--accent);
 }
 
 .input-control:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(81, 33, 232, 0.12);
+  box-shadow: 0 0 0 3px rgba(198, 255, 0, 0.14);
 }
 
 .input-control[readonly] {
-  background: var(--surface-muted);
+  background: var(--bg-subtle);
 }
 
 .icon-btn {
@@ -374,7 +385,7 @@ a, button, input {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 99px;
+  border-radius: 8px;
   background: transparent;
   border: none;
   color: var(--ink-muted);
@@ -382,8 +393,8 @@ a, button, input {
 }
 
 .icon-btn:hover {
-  color: var(--ink);
-  background: var(--bg-subtle);
+  color: var(--accent);
+  background: var(--surface-muted);
 }
 
 .inline-action-group {
@@ -397,24 +408,24 @@ a, button, input {
 .inline-action-group .icon-btn { position: static; }
 
 .copy-chip {
-  background: var(--ink);
+  background: var(--accent);
   border: none;
-  color: #ffffff;
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  font-weight: 500;
-  padding: 0.4rem 0.85rem;
-  border-radius: 99px;
+  color: #050605;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
   cursor: pointer;
   min-height: 32px;
   transition: background-color 0.15s;
 }
 
-.copy-chip:hover { background: var(--accent); }
+.copy-chip:hover { background: #ffffff; }
 
 .strength-track {
   height: 3px;
-  background: var(--border);
+  background: rgba(255, 255, 255, 0.08);
   border-radius: 999px;
   margin-top: 0.45rem;
   overflow: hidden;
@@ -431,7 +442,7 @@ a, button, input {
   width: 40px;
   height: 40px;
   margin: 0 auto 1rem;
-  border: 2.5px solid var(--border);
+  border: 2.5px solid rgba(255, 255, 255, 0.12);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.75s linear infinite;
@@ -442,7 +453,7 @@ a, button, input {
 .progress-track {
   width: 100%;
   height: 4px;
-  background: var(--border);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 999px;
   overflow: hidden;
   margin: 1rem 0 0.5rem;
@@ -480,7 +491,7 @@ a, button, input {
   height: 38px;
   flex-shrink: 0;
   border-radius: 8px;
-  background: var(--surface);
+  background: #080a07;
   border: 1px solid var(--border);
   padding: 5px;
 }
@@ -493,6 +504,7 @@ a, button, input {
 }
 
 .sigil-sub {
+  font-family: var(--font-mono);
   font-size: 0.74rem;
   color: var(--ink-muted);
   white-space: nowrap;
@@ -507,14 +519,14 @@ a, button, input {
   flex-shrink: 0;
 }
 
-/* 3-tab Mode Segmented Control matching studio .modes */
+/* 3-tab Mode Segmented Control */
 .mode-segmented {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.35rem;
   background: var(--bg);
   padding: 0.3rem;
-  border-radius: 99px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   margin-bottom: 1.15rem;
 }
@@ -528,17 +540,15 @@ a, button, input {
   font-weight: 500;
   min-height: 36px;
   padding: 0.4rem 0.35rem;
-  border-radius: 99px;
+  border-radius: 7px;
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .mode-pill.active {
-  background: var(--surface);
-  border-color: var(--border);
-  color: var(--ink);
+  background: var(--accent);
+  color: #050605;
   font-weight: 600;
-  box-shadow: var(--shadow-xs);
 }
 
 /* Dual PIN Grid (4 & 6 characters) */
@@ -576,7 +586,7 @@ a, button, input {
   min-height: 36px;
 }
 
-.text-btn:hover { color: var(--ink); }
+.text-btn:hover { color: var(--accent); }
 .text-btn.danger:hover { color: var(--danger); }
 
 .inspector-box {
@@ -598,8 +608,8 @@ a, button, input {
   width: 100%;
   max-width: 560px;
   background: var(--warning-tint);
-  border: 1px solid #fcd34d;
-  color: #78350f;
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  color: #fef08a;
   border-radius: var(--radius-md);
   padding: 0.85rem 1rem;
   font-size: 0.84rem;
@@ -618,7 +628,7 @@ a, button, input {
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(12, 11, 18, 0.45);
+  background: rgba(0, 0, 0, 0.72);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -630,7 +640,7 @@ a, button, input {
   width: 100%;
   max-width: 400px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   padding: 1.5rem;
   box-shadow: var(--shadow-md);
@@ -639,7 +649,7 @@ a, button, input {
 .modal-title {
   font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: -0.02em;
   margin: 0 0 0.5rem;
 }
@@ -664,10 +674,11 @@ a, button, input {
   z-index: 80;
   max-width: 360px;
   margin-left: auto;
-  background: var(--ink);
-  color: #ffffff;
+  background: var(--surface-muted);
+  color: var(--ink);
+  border: 1px solid var(--border);
   padding: 0.85rem 1.15rem;
-  border-radius: 99px;
+  border-radius: 10px;
   font-size: 0.85rem;
   text-align: center;
   box-shadow: var(--shadow-md);
@@ -677,8 +688,8 @@ a, button, input {
 }
 
 .toast.show { transform: translateY(0); opacity: 1; }
-.toast.error { background: var(--danger); }
-.toast.success { background: var(--success); }
+.toast.error { background: #3b0d17; border-color: var(--danger); color: #ffe4e6; }
+.toast.success { background: #142205; border-color: var(--accent); color: var(--accent); }
 
 .mt-1 { margin-top: 0.4rem; }
 .mt-2 { margin-top: 0.75rem; }

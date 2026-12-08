@@ -178,8 +178,8 @@ export function computeTokenSigil(tokenBytes) {
   const digest = sha3_256(concatBytes(encoder.encode('TOKENV2-SIGIL'), tokenBytes));
   const id = bytesToHex(digest.subarray(0, 4)).toUpperCase();
   const hue = ((digest[19] << 8) | digest[20]) % 360;
-  const sat = 64 + (digest[21] % 16);
-  const light = 40 + (digest[22] % 10);
+  const sat = 68 + (digest[21] % 18);
+  const light = 54 + (digest[22] % 10);
   const color = `hsl(${hue}, ${sat}%, ${light}%)`;
 
   const glyphs = ['.', ':', '+', '*', '#'];

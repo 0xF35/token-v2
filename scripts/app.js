@@ -135,7 +135,7 @@ function renderSigilSvg(containerId, sigil) {
       circle.setAttribute('cx', String(5 + x * 5));
       circle.setAttribute('cy', String(5 + y * 5));
       circle.setAttribute('r', active ? '2.05' : '0.65');
-      circle.setAttribute('fill', active ? dotColor : '#d4d4d8');
+      circle.setAttribute('fill', active ? dotColor : '#2a3026');
       svg.appendChild(circle);
     }
   }
@@ -585,7 +585,7 @@ function updateStrengthUI(inputId, fillId, labelId) {
   const fill = $(fillId);
   const lbl = $(labelId);
   const widths = ['0%', '25%', '50%', '78%', '100%'];
-  const colors = ['transparent', '#be123c', '#b45309', '#6d28d9', '#047857'];
+  const colors = ['transparent', '#fb7185', '#facc15', '#a3e635', '#c6ff00'];
   if (fill) {
     fill.style.width = widths[score];
     fill.style.backgroundColor = colors[score];

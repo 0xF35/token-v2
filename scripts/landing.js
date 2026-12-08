@@ -2,6 +2,11 @@
 (() => {
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
+try {
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+} catch {}
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const chapters = $$(".ch"), cv = $("#gl");
 
@@ -86,15 +91,15 @@ const shapes = {
 };
 
 const gl = cv.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: true });
-const NAMES = ["t", "time", "dpr", "flatA", "flatB", "aspect", "scale", "offA", "offB", "mouse", "wake", "hover", "shatter", "tilt", "intro", "ink", "accent", "dot"];
+const NAMES = ["t", "time", "dpr", "flatA", "flatB", "aspect", "scale", "offA", "offB", "mouse", "tilt", "intro", "ink", "accent", "dot"];
 let prog, bufA, bufB, uni = {}, W = 0, H = 0;
 if (gl) {
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
     attribute vec3 a,b; attribute float s;
-    uniform float t,time,dpr,flatA,flatB,aspect,scale,intro,dot,hover,shatter;
-    uniform vec2 offA,offB,mouse,wake,tilt;
+    uniform float t,time,dpr,flatA,flatB,aspect,scale,intro,dot;
+    uniform vec2 offA,offB,mouse,tilt;
     varying float vA,vS,vSoft;
     vec3 turn(vec3 p,float f){
       float y=(time*.11+tilt.x)*(1.-f)+tilt.x*.06*f, x=(.3+tilt.y)*(1.-f)+tilt.y*.12*f;
@@ -114,31 +119,13 @@ if (gl) {
       p=mix(far,p,in_);
       float persp=3.2/max(.4,3.2-p.z);
       vec2 q=p.xy*persp*scale*vec2(1.,aspect)+mix(offA,offB,k);
-
-      // Cursor break + far push + trailing wake realignment
-      vec2 asp=vec2(aspect,1.);
-      vec2 d=(q-mouse)*asp;
-      float r1=.36+shatter*.16;
-      float p1=pow(smoothstep(0.,1.,1.-clamp(length(d)/r1,0.,1.)),1.35)*hover;
-      vec2 dw=(q-wake)*asp;
-      float r2=.42+shatter*.18;
-      float p2=pow(smoothstep(0.,1.,1.-clamp(length(dw)/r2,0.,1.)),1.5)*shatter*.85;
-
-      float ang=(fract(s*31.7)-.5)*2.4;
-      float ca=cos(ang), sa=sin(ang);
-      vec2 dir1=d/(length(d)+.0001);
-      vec2 brk1=mat2(ca,-sa,sa,ca)*dir1;
-      vec2 dir2=dw/(length(dw)+.0001);
-      vec2 brk2=mat2(ca,sa,-sa,ca)*dir2;
-      float grain=.45+1.15*fract(s*17.3);
-      vec2 disp=(brk1*p1*(.24+shatter*.18)+brk2*p2*.30)*grain;
-      q+=disp/asp;
-      float excite=clamp(p1+p2,0.,1.);
-
+      vec2 d=(q-mouse)*vec2(aspect,1.);
+      float push=smoothstep(0.,1.,1.-clamp(length(d)/.26,0.,1.));
+      q+=d/(length(d)+.0001)*push*.085/vec2(aspect,1.);
       gl_Position=vec4(q,0.,1.);
       float blur=(1.-f)*clamp(abs(p.z-.25)*.9-.15,0.,1.);
       float big=step(.985,s)*(1.-f);
-      gl_PointSize=dpr*dot*mix((1.3+1.6*persp*fract(s*7.3))*(1.+blur*1.4+big*1.8),2.5,f)*(1.+excite*.28);
+      gl_PointSize=dpr*dot*mix((1.3+1.6*persp*fract(s*7.3))*(1.+blur*1.4+big*1.8),2.5,f);
       vA=mix(clamp(.35+(p.z+1.)*.36,.15,.95)/(1.+blur*1.9+big),.94,f)*in_;
       vSoft=mix(.12+blur*.34+big*.2,.14,f);
       vS=fract(s*13.7);
@@ -148,7 +135,7 @@ if (gl) {
     void main(){
       float d=length(gl_PointCoord-.5); if(d>.5)discard;
       float a=vA*(1.-smoothstep(.5-vSoft,.5,d));
-      gl_FragColor=vec4((vS>.78?accent:ink)*a,a);
+      gl_FragColor=vec4((vS>.38?accent:ink)*a,a);
     }`));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) prog = null;
@@ -191,15 +178,13 @@ function place(i) {
   return { flat: flat || (shape === "rings" && !!identity()), off, scale };
 }
 const THEMES = {
-  light: { ink: [0.047, 0.043, 0.07], accent: [0.318, 0.129, 0.91] },
-  dark: { ink: [0.93, 0.92, 0.98], accent: [0.56, 0.42, 1] },
-  violet: { ink: [1, 1, 1], accent: [0.78, 0.72, 1] }
+  light: { ink: [0.93, 0.97, 0.88], accent: [0.776, 1, 0] },
+  acid: { ink: [0.02, 0.024, 0.02], accent: [0.12, 0.17, 0] }
 };
 const colour = { ink: [...THEMES.light.ink], accent: [...THEMES.light.accent] };
 
 let pos = -1, last = 0, born = 0, queued = 0, active = -1, loaded = "", morph = null;
-let mouse = [9, 9], wake = [9, 9], pointerInside = false, hover = 0, shatter = 0;
-let look = [0, 0], tilt = [0, 0], spin = 0, spinV = 0, drag = null;
+let mouse = [9, 9], look = [0, 0], tilt = [0, 0], spin = [0, 0], spinV = [0, 0], drag = null;
 
 // Scroll position expressed in chapters, e.g. 2.4 is 40% of the way from chapter 2 to 3.
 function target() {
@@ -215,6 +200,8 @@ function setActive(n) {
   chapters.forEach((c, k) => c.classList.toggle("on", k === n));
   links.forEach((a, k) => k === n ? a.setAttribute("aria-current", "step") : a.removeAttribute("aria-current"));
   document.body.dataset.theme = chapters[n].dataset.theme || "light";
+  $("#hud-name").textContent = chapters[n].dataset.name;
+  $("#hud-num").textContent = `${n + 1} / ${chapters.length}`;
 }
 function frame(now) {
   queued = 0;
@@ -222,7 +209,7 @@ function frame(now) {
   const goal = target();
   setActive(Math.round(goal));
   const sheet = $(".sheet").getBoundingClientRect();
-  const covered = sheet.top < 40 && sheet.bottom > 60;
+  const covered = $(".ticker").getBoundingClientRect().top < 80 && sheet.bottom > 60;
   document.body.classList.toggle("past", covered);
   // Weighted follow, so the object glides rather than tracking the scrollbar.
   pos = pos < 0 || calm || Math.abs(goal - pos) > 2.5 ? goal : pos + (goal - pos) * (1 - Math.exp(-dt * 6.5));
@@ -242,13 +229,13 @@ function frame(now) {
     const theme = THEMES[chapters[active].dataset.theme || "light"];
     for (const key of ["ink", "accent"]) colour[key] = colour[key].map((v, n) => v + (theme[key][n] - v) * (calm ? 1 : 1 - Math.exp(-dt * 5)));
     const ease = 1 - Math.exp(-dt * 4);
-    if (!drag) { spin += spinV; spinV *= Math.exp(-dt * 3); }
-    tilt[0] += (look[0] * 0.35 + spin - tilt[0]) * ease; tilt[1] += (look[1] * 0.22 - tilt[1]) * ease;
-    const hoverTarget = pointerInside ? 1 : 0;
-    hover += (hoverTarget - hover) * (1 - Math.exp(-dt * (pointerInside ? 12 : 2.6)));
-    wake[0] += (mouse[0] - wake[0]) * (1 - Math.exp(-dt * 4.2));
-    wake[1] += (mouse[1] - wake[1]) * (1 - Math.exp(-dt * 4.2));
-    shatter *= Math.exp(-dt * 2.1);
+    if (!drag) {
+      spin[0] += spinV[0]; spin[1] += spinV[1];
+      const damp = Math.exp(-dt * 3);
+      spinV[0] *= damp; spinV[1] *= damp;
+    }
+    tilt[0] += (look[0] * 0.35 + spin[0] - tilt[0]) * ease;
+    tilt[1] += (look[1] * 0.22 + spin[1] - tilt[1]) * ease;
     gl.uniform1f(uni.t, t); gl.uniform1f(uni.time, calm ? 4 : now / 1000);
     gl.uniform1f(uni.intro, calm ? 1 : Math.min(1, (now - born) / 2400));
     gl.uniform1f(uni.flatA, +A.flat); gl.uniform1f(uni.flatB, +B.flat);
@@ -258,10 +245,9 @@ function frame(now) {
     // The finale's logo scrolls in with its section instead of waiting behind it.
     const lift = chapters[j].id === "end" ? -Math.max(0, chapters[j].getBoundingClientRect().top) / Math.max(1, innerHeight) * 2 : 0;
     gl.uniform2f(uni.offB, B.off[0], B.off[1] + lift);
-    gl.uniform2fv(uni.mouse, mouse); gl.uniform2fv(uni.wake, wake);
-    gl.uniform1f(uni.hover, hover); gl.uniform1f(uni.shatter, shatter);
-    gl.uniform2fv(uni.tilt, tilt);
+    gl.uniform2fv(uni.mouse, mouse); gl.uniform2fv(uni.tilt, tilt);
     gl.uniform3fv(uni.ink, colour.ink); gl.uniform3fv(uni.accent, colour.accent);
+    gl.blendFunc(gl.ONE, chapters[active].dataset.theme === "acid" ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
     gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, N);
   }
   if (!calm) queue();
@@ -310,36 +296,25 @@ $$(".fields input").forEach((el) => el.addEventListener("input", () => {
 $$("[data-mode]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; $$("[data-mode]").forEach((o) => o.setAttribute("aria-pressed", String(o === b))); }));
 
 addEventListener("pointermove", (e) => {
-  if (!W || !H) return;
-  const nx = e.clientX / W * 2 - 1;
-  const ny = 1 - e.clientY / H * 2;
-  const wasOffscreen = mouse[0] > 5;
-  const dist = wasOffscreen ? 0 : Math.hypot(nx - mouse[0], ny - mouse[1]);
-  if (wasOffscreen || (!pointerInside && e.pointerType === "mouse")) {
-    wake = [nx, ny];
-    shatter = Math.max(shatter, 0.95);
-  } else {
-    shatter = Math.min(1.6, shatter + dist * 4.8);
-  }
-  pointerInside = e.pointerType === "mouse";
-  mouse = [nx, ny];
-  if (e.pointerType !== "mouse") return;
+  if (e.pointerType !== "mouse" || !W || !H) return;
+  mouse = [e.clientX / W * 2 - 1, 1 - e.clientY / H * 2];
   look = [mouse[0], -mouse[1]];
-  if (drag !== null) { spinV = (e.clientX - drag) * 0.006; spin += spinV; drag = e.clientX; }
+  if (drag !== null) {
+    spinV[0] = (e.clientX - drag[0]) * 0.006;
+    spinV[1] = (e.clientY - drag[1]) * 0.006;
+    spin[0] += spinV[0];
+    spin[1] += spinV[1];
+    drag = [e.clientX, e.clientY];
+  }
 });
 addEventListener("pointerdown", (e) => {
-  if (e.pointerType !== "mouse" && W && H) {
-    const nx = e.clientX / W * 2 - 1;
-    const ny = 1 - e.clientY / H * 2;
-    mouse = [nx, ny];
-    wake = [nx, ny];
-    shatter = Math.max(shatter, 1.25);
-    return;
+  if (e.pointerType === "mouse" && e.button === 0 && e.target.closest(".ch") && !e.target.closest("a,button,input,label,h1,h2,p")) {
+    drag = [e.clientX, e.clientY];
+    e.preventDefault();
   }
-  if (e.pointerType === "mouse" && e.button === 0 && e.target.closest(".ch") && !e.target.closest("a,button,input,label,h1,h2,p")) { drag = e.clientX; e.preventDefault(); }
 });
 ["pointerup", "pointercancel", "blur"].forEach((n) => addEventListener(n, () => { drag = null; }));
-document.documentElement.addEventListener("pointerleave", () => { pointerInside = false; look = [0, 0]; });
+document.documentElement.addEventListener("pointerleave", () => { mouse = [9, 9]; look = [0, 0]; });
 addEventListener("scroll", queue, { passive: true });
 let width = innerWidth;
 addEventListener("resize", () => {
@@ -364,12 +339,6 @@ $$(".ch h1, .ch h2").forEach((h) => {
   });
 });
 document.documentElement.classList.add("js");
-
-try {
-  if ("serviceWorker" in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  }
-} catch {}
 
 if (document.fonts && typeof document.fonts.load === "function") {
   document.fonts.load("500 100px GeistMono").finally(() => { resize(); queue(); });

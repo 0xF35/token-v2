@@ -1,9 +1,8 @@
 @font-face{font-family:Geist;src:url(../static/fonts/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:GeistMono;src:url(../static/fonts/geist-mono.woff2) format("woff2");font-weight:100 900;font-display:swap}
-body{--bg:#f2f2f5;--ink:#0c0b12;--mute:#5d5b69;--line:#0c0b1224;--panel:#ffffffb3}
-body[data-theme=dark]{--bg:#08070d;--ink:#f4f3fa;--mute:#a5a2b6;--line:#ffffff2b;--panel:#ffffff14}
-body[data-theme=violet]{--bg:#3c12c9;--ink:#ffffff;--mute:#d9d0ff;--line:#ffffff40;--panel:#ffffff1c}
-:root{--v:#5121e8;--x:clamp(22px,6vw,104px)}
+body{--bg:#050605;--ink:#eef5e6;--mute:#98a38f;--line:#c6ff0033;--panel:#c6ff000f;--acid:#c6ff00}
+body[data-theme=acid]{--bg:#c6ff00;--ink:#050605;--mute:#26300a;--line:#05060540;--panel:#0506050f}
+:root{--v:#c6ff00;--x:clamp(22px,6vw,104px)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{font:400 17px/1.6 Geist,system-ui,sans-serif;color:var(--ink);background:var(--bg);transition:background-color .9s,color .9s;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -79,3 +78,40 @@ h1{font-size:3.2rem;margin-bottom:16px}h2{font-size:2.2rem;margin-bottom:14px}
 .block,dl div{grid-template-columns:1fr}dl div{gap:4px}.block{gap:10px;padding-top:90px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* acid instrument layer */
+body{color-scheme:dark}
+.brand,.hint{color:var(--ink)}
+#gl{z-index:0}
+.floor{position:fixed;left:-50%;right:-50%;bottom:0;height:46vh;pointer-events:none;background:linear-gradient(#c6ff0030 1px,transparent 1px) 0 0/100% 48px,linear-gradient(90deg,#c6ff0030 1px,transparent 1px) 50% 0/64px 100%;transform:perspective(420px) rotateX(62deg);transform-origin:bottom;mask-image:linear-gradient(transparent,#000);animation:floor 3s linear infinite}
+@keyframes floor{to{background-position:0 48px,50% 0}}
+body[data-theme=acid] .floor,body[data-theme=acid] .hud,body.past .hud{opacity:0}
+.hud{position:fixed;z-index:0;left:47%;right:110px;top:84px;bottom:64px;pointer-events:none;transition:opacity .4s;font:11px GeistMono,monospace;color:var(--mute)}
+.hud i{position:absolute;width:22px;height:22px;border:solid var(--acid);border-width:2px 0 0 2px;left:0;top:0}
+.hud i:nth-child(2){left:auto;right:0;rotate:90deg}
+.hud i:nth-child(3){top:auto;bottom:0;rotate:-90deg}
+.hud i:nth-child(4){left:auto;top:auto;right:0;bottom:0;rotate:180deg}
+.hud p{position:absolute;left:34px;right:34px;display:flex;justify-content:space-between;gap:16px}
+.hud-a{top:4px}.hud-b{bottom:4px}.hud b{color:var(--acid);font-weight:500;margin-left:6px}
+.ghost{position:absolute;left:var(--x);bottom:2vh;font:700 clamp(6rem,17vw,17rem)/.8 Geist,sans-serif;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1px #c6ff002e;pointer-events:none;z-index:-1;user-select:none}
+.ch{position:relative}
+h1,h2{font-weight:400}
+.ch h1,.ch h2{text-shadow:0 0 40px #c6ff0022}
+body[data-theme=acid] h2{text-shadow:none}
+.solid,.pill,.modes button{border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.solid{background:var(--acid);color:#050605}.solid:hover{background:#fff;color:#050605}
+body[data-theme=acid] .solid{background:#050605;color:#c6ff00}
+.pill{border-color:var(--acid);background:var(--panel)}
+.modes button[aria-pressed=true]{background:var(--acid);color:#050605}
+.hold[aria-pressed=true]{background:#fff;color:#050605}
+input{border-color:var(--acid);caret-color:var(--acid)}
+.ticker{overflow:hidden;background:var(--acid);color:#050605;font:500 14px GeistMono,monospace;position:relative;z-index:2}
+.ticker div{display:flex;width:max-content;animation:tick 40s linear infinite}
+.ticker span{padding:16px 28px;white-space:nowrap}.ticker span::after{content:"+";margin-left:56px}
+@keyframes tick{to{translate:-50% 0}}
+.sheet{--ink:#eef5e6;--mute:#98a38f;--line:#c6ff0033;background:#080a07}
+body.past header{--ink:#eef5e6;--bg:#080a07;--panel:#c6ff000f;--line:#c6ff0033}
+header::before{background:#080a07eb}
+summary::after{color:var(--acid)}
+@media(max-width:1100px){.hud,.ghost{display:none}}
+@media(prefers-reduced-motion:reduce){.floor,.ticker div{animation:none}}
