@@ -1,4 +1,4 @@
-const CACHE_NAME = 'token-v2-offline-v14';
+const CACHE_NAME = 'token-v2-offline-v15';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -98,6 +98,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });

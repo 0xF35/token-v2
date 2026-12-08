@@ -624,7 +624,11 @@ export function createSessionKeyBox() {
     },
 
     async withUnwrapped(fn) {
-      if (!box) throw new Error('Unlocked 512-bit Root Token is required');
+      if (!box) {
+        const err = new Error('Unlocked 512-bit Root Token is required');
+        err.code = 'NO_SESSION';
+        throw err;
+      }
       let plain;
       if (box.mode === 'subtle') {
         const ptBuf = await getSubtle().decrypt(

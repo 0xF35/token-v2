@@ -19,7 +19,7 @@ import { mlkem1024KeyGen, mlkem1024Encaps, mlkem1024Decaps } from './mlkem1024.j
 const encoder = new TextEncoder();
 const sessionBox = createSessionKeyBox();
 
-self.postMessage({ type: 'ready' });
+self.postMessage({ type: 'ready', protocol: 2 });
 
 self.onmessage = async (event) => {
   const { id, action, payload } = event.data;
@@ -30,7 +30,7 @@ self.onmessage = async (event) => {
   try {
     let result;
     if (action === 'ping') {
-      result = true;
+      result = { ok: true, protocol: 2 };
     } else if (action === 'deriveIdentity') {
       const { firstName, lastName, secret } = payload;
       const derived = await deriveIdentityToken(firstName, lastName, secret, onProgress);

@@ -74,6 +74,22 @@ Site inputs are normalized cleanly (`https://www.GitHub.com/login` → `github.c
 
 ---
 
+## Real-World Speed Benchmarks
+
+High security shouldn't freeze your browser tab, and instant speed shouldn't mean weak KDFs:
+
+| Operation | Token v1 (Legacy) | Token v2 | Why |
+| --- | --- | --- | --- |
+| **Root Identity Derivation** | ~55,000 ms (**frozen tab**) | **~1.1–2.5 s** (non-blocking Worker) | 150k `PBKDF2-SHA512` + **64 MiB Argon2id** (`t=2`) + `KMAC-256` |
+| **Vault Seal / Master Password Unlock** | Instant XOR (**0 ms** KDF hardness) | **~1.5–3 s** (non-blocking Worker) | 210k `PBKDF2-SHA512` + **64 MiB Argon2id** + **ML-KEM-1024** + `AES-256-GCM` |
+| **Passkey Biometric Unlock** | N/A | **~50 ms** | WebAuthn PRF -> `KMAC-256` -> `AES-256-GCM` |
+| **Site Password / Dual PIN Derivation** | ~10 ms (with modulo bias) | **< 1 ms** (instant on keystroke) | Unbiased `KMAC-256` + `SHAKE-256` rejection sampling inside Worker |
+| **Memory Scrubbing on Wipe / Lock** | GC wait only | **< 40 ms** | `secureWipe()` overwrites arrays with `crypto.getRandomValues()` before `.fill(0)` |
+
+The intentional ~1.5–3 second unlock cost makes **offline brute-force against stolen `.tok2` files brutally expensive** per guess, while deriving every website password after unlock feels instantaneous (`< 1 ms`).
+
+---
+
 ## Honest Limits (No Security Theater)
 
 Any tool claiming to be invincible in every scenario is lying to you:

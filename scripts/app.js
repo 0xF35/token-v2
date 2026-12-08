@@ -304,10 +304,13 @@ async function handleCreateToken(e) {
 
   try {
     const res = await deriveIdentity(firstName, lastName, secret, updateProgress);
+    if (!res?.unlocked) {
+      throw new Error('Session custody verification failed; refresh the page and retry');
+    }
     clearInputs(['first-name', 'last-name', 'secret']);
     updateStrengthUI('secret', 'secret-strength-fill', 'secret-strength-label');
 
-    state.unlocked = Boolean(res.unlocked ?? true);
+    state.unlocked = true;
     state.sigil = res.sigil;
 
     renderSigilInto(
@@ -377,8 +380,11 @@ async function handleUnlockVault(e) {
 
   try {
     const res = await unlockStoredVault(vault, mp, updateProgress);
+    if (!res?.unlocked) {
+      throw new Error('Session custody verification failed; refresh the page and retry');
+    }
     resetUnlockAttempts();
-    state.unlocked = Boolean(res.unlocked ?? true);
+    state.unlocked = true;
     state.sigil = res.sigil;
     renderHomeHeader(vault);
     showVaultPanel('home');
@@ -611,8 +617,11 @@ async function handlePasskeyUnlock() {
   if (!vault) return;
   try {
     const res = await unlockWithPasskey();
+    if (!res?.unlocked) {
+      throw new Error('Session custody verification failed; refresh the page and retry');
+    }
     resetUnlockAttempts();
-    state.unlocked = Boolean(res.unlocked ?? true);
+    state.unlocked = true;
     state.sigil = res.sigil;
     renderHomeHeader(vault);
     showVaultPanel('home');

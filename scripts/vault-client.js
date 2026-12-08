@@ -21,6 +21,10 @@ import {
 const STORAGE_KEY = 'token_v2_vault';
 const encoder = new TextEncoder();
 const localSessionBox = createSessionKeyBox();
+const WORKER_PROTOCOL = 2;
+const WORKER_SCRIPT_URL = './crypto/worker.js?v=15';
+const SESSION_SEED_ACTIONS = new Set(['deriveIdentity', 'unlockVault', 'unlockPasskeySession']);
+const STATEFUL_SESSION_ACTIONS = new Set(['protectSession', 'derivePassword', 'wrapPasskeySession']);
 
 class CryptoBridge {
   constructor() {
@@ -29,6 +33,7 @@ class CryptoBridge {
     this.nextId = 1;
     this.workerFailed = false;
     this.workerReady = false;
+    this.workerHasSession = false;
     this.readyTimer = null;
   }
 
@@ -37,8 +42,10 @@ class CryptoBridge {
       clearTimeout(this.readyTimer);
       this.readyTimer = null;
     }
+    const lostSession = this.workerHasSession;
     this.workerFailed = true;
     this.workerReady = false;
+    this.workerHasSession = false;
     try {
       this.worker?.terminate();
     } catch {
@@ -47,7 +54,13 @@ class CryptoBridge {
     this.worker = null;
     for (const [, job] of this.pending) {
       if (job.ackTimer) clearTimeout(job.ackTimer);
-      job.fallback().then(job.resolve, job.reject);
+      if (lostSession && STATEFUL_SESSION_ACTIONS.has(job.action) && !localSessionBox.isUnlocked()) {
+        const err = new Error('Background crypto worker restarted; please unlock or derive identity again');
+        err.code = 'NO_SESSION';
+        job.reject(err);
+      } else {
+        job.fallback().then(job.resolve, job.reject);
+      }
     }
     this.pending.clear();
   }
@@ -59,16 +72,20 @@ class CryptoBridge {
       return;
     }
     try {
-      this.worker = new Worker(new URL('./crypto/worker.js', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL(WORKER_SCRIPT_URL, import.meta.url), { type: 'module' });
       this.readyTimer = setTimeout(() => {
         if (!this.workerReady) {
           this.fallbackToMainThread();
         }
-      }, 1500);
+      }, 4000);
       this.worker.onmessage = (e) => {
         const data = e.data;
         if (!data) return;
         if (data.type === 'ready') {
+          if (data.protocol !== WORKER_PROTOCOL) {
+            this.fallbackToMainThread();
+            return;
+          }
           this.workerReady = true;
           if (this.readyTimer) {
             clearTimeout(this.readyTimer);
@@ -79,25 +96,31 @@ class CryptoBridge {
         const { id, type, percent, stage, result, error } = data;
         const job = this.pending.get(id);
         if (!job) return;
-        this.workerReady = true;
-        if (this.readyTimer) {
-          clearTimeout(this.readyTimer);
-          this.readyTimer = null;
-        }
         if (job.ackTimer) {
           clearTimeout(job.ackTimer);
           job.ackTimer = null;
         }
         if (type === 'progress') {
+          this.workerReady = true;
           job.onProgress?.(percent, stage);
         } else if (type === 'result') {
           this.pending.delete(id);
+          if (SESSION_SEED_ACTIONS.has(job.action) && result?.unlocked) {
+            this.workerHasSession = true;
+          } else if (job.action === 'lockSession') {
+            this.workerHasSession = false;
+          }
           job.resolve(result);
         } else if (type === 'error') {
           this.pending.delete(id);
-          if (error?.code === 'INVALID_CRC' || error?.code === 'NO_SESSION') {
+          if (
+            error?.code === 'INVALID_CRC' ||
+            error?.code === 'NO_SESSION' ||
+            this.workerHasSession ||
+            STATEFUL_SESSION_ACTIONS.has(job.action)
+          ) {
             const err = new Error(error?.message || 'Cryptographic error');
-            err.code = error.code;
+            err.code = error?.code || null;
             job.reject(err);
           } else {
             this.fallbackToMainThread();
@@ -119,16 +142,18 @@ class CryptoBridge {
     }
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      const ackTimer = setTimeout(() => {
-        if (this.pending.has(id)) {
-          this.fallbackToMainThread();
-        }
-      }, 2000);
-      this.pending.set(id, { resolve, reject, onProgress, fallback: fallbackFn, ackTimer });
+      const ackTimer = this.workerReady
+        ? null
+        : setTimeout(() => {
+            if (!this.workerReady && this.pending.has(id)) {
+              this.fallbackToMainThread();
+            }
+          }, 4000);
+      this.pending.set(id, { action, resolve, reject, onProgress, fallback: fallbackFn, ackTimer });
       try {
         this.worker.postMessage({ id, action, payload });
       } catch {
-        clearTimeout(ackTimer);
+        if (ackTimer) clearTimeout(ackTimer);
         this.pending.delete(id);
         fallbackFn().then(resolve, reject);
       }
@@ -235,6 +260,7 @@ export async function unlockPasskeyIntoSession(envelope, prfBytes) {
 
 export function lockSessionKeys() {
   localSessionBox.wipe();
+  bridge.workerHasSession = false;
   if (bridge.worker && !bridge.workerFailed) {
     return bridge.run('lockSession', {}, null, async () => true).catch(() => true);
   }
