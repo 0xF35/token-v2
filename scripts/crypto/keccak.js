@@ -217,12 +217,33 @@ export class KeccakSponge {
   }
 
   /**
-   * Wipes internal state buffer.
+   * Overwrites internal state with CSPRNG random bytes before zeroing.
    */
   wipe() {
-    this.state.fill(0);
+    secureWipe(this.state);
     this.pos = 0;
     this.outPos = 0;
+  }
+}
+
+/**
+ * Random-overwrite then zeroize typed-array key/secret buffers in RAM.
+ */
+export function secureWipe(...arrays) {
+  const rng = globalThis.crypto;
+  for (const arr of arrays) {
+    if (!arr || typeof arr.length !== 'number') continue;
+    if (rng && typeof rng.getRandomValues === 'function' && arr.byteLength > 0) {
+      const view = arr instanceof Uint8Array
+        ? arr
+        : new Uint8Array(arr.buffer, arr.byteOffset || 0, arr.byteLength);
+      for (let off = 0; off < view.length; off += 65536) {
+        rng.getRandomValues(view.subarray(off, Math.min(view.length, off + 65536)));
+      }
+    }
+    if (typeof arr.fill === 'function') {
+      arr.fill(0);
+    }
   }
 }
 

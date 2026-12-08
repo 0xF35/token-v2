@@ -15,12 +15,12 @@ Token v2 stores **zero passwords** and **zero site lists**:
 1. **Identity Root Derivation (`K_root`, 64 bytes)**:
    - Canonical length-prefixed NFC UTF-8 framing (`TOKENV2-ROOT-V2`)
    - PBKDF2-HMAC-SHA512 (150,000 iterations)
-   - RFC 9106 Argon2id (m = 8192 KiB / 8 MiB, t = 2 passes, p = 1)
+   - RFC 9106 Argon2id (m = 65536 KiB / 64 MiB, t = 2 passes, p = 1)
    - KMAC-256 domain-separated final mixing (`TOKENV2-IDENTITY-ROOT`)
 2. **Visual Identity Confirmation (5x5 Dot Sigil)**:
    - One-way SHA3-256 (`TOKENV2-SIGIL`) renders a deterministic 8-hex-char ID + 5x5 dot grid so users immediately confirm their three inputs match across devices without revealing any bits of `K_root`.
 3. **Local Device Lock (Master Password)**:
-   - PBKDF2-HMAC-SHA512 (210,000 iterations) -> RFC 9106 Argon2id (8 MiB, t = 2, p = 1) -> `K_master`.
+   - PBKDF2-HMAC-SHA512 (210,000 iterations) -> RFC 9106 Argon2id (64 MiB, t = 2, p = 1) -> `K_master`.
    - 32-bit CRC Gatekeeper: first 8 hex characters of `SHA3-512("TOKENV2-CRC-GATEKEEPER|" || K_master || salt)` allow instant rejection of wrong master passwords with zero cryptographic key leakage.
    - Per-vault NIST FIPS 203 ML-KEM-1024 keypair; decapsulation key `dk` wrapped with AES-256-GCM(`K_kek`); ML-KEM shared secret combined with `K_sym` via KMAC-256 wraps `K_root` with AES-256-GCM.
 4. **Password & PIN Generation**:

@@ -4,7 +4,7 @@
  * Pure ES module implementation using FIPS 202 primitives (SHA3-256, SHA3-512, SHAKE128, SHAKE256).
  */
 
-import { sha3_256, sha3_512, shake256, KeccakSponge } from './keccak.js';
+import { sha3_256, sha3_512, shake256, KeccakSponge, secureWipe } from './keccak.js';
 
 const Q = 3329;
 const N = 256;
@@ -256,8 +256,7 @@ function kpkeKeyGen(d) {
   const ekPke = concatBytes(...ekParts);
   const dkPke = concatBytes(...sHat.map((p) => byteEncode(p, 12)));
 
-  gInput.fill(0);
-  gOut.fill(0);
+  secureWipe(gInput, gOut, ...s, ...e, ...sHat, ...eHat);
   return { ekPke, dkPke };
 }
 
@@ -394,8 +393,7 @@ export function mlkem1024KeyGen() {
   const d = getRandomBytes(32);
   const z = getRandomBytes(32);
   const res = mlkem1024KeyGenInternal(d, z);
-  d.fill(0);
-  z.fill(0);
+  secureWipe(d, z);
   return res;
 }
 
@@ -417,7 +415,7 @@ export function mlkem1024EncapsInternal(ek, m) {
   const ss = new Uint8Array(kr.subarray(0, 32));
   const r = kr.subarray(32, 64);
   const ct = kpkeEncrypt(ek, m, r);
-  kr.fill(0);
+  secureWipe(kr);
   return { ct, ss };
 }
 
@@ -429,7 +427,7 @@ export function mlkem1024EncapsInternal(ek, m) {
 export function mlkem1024Encaps(ek) {
   const m = getRandomBytes(32);
   const res = mlkem1024EncapsInternal(ek, m);
-  m.fill(0);
+  secureWipe(m);
   return res;
 }
 
@@ -462,8 +460,6 @@ export function mlkem1024Decaps(dk, ct) {
   const ok = constantTimeEqual(ct, ctPrime);
   const ss = constantTimeSelect(ok, kPrime, kBar);
 
-  mPrime.fill(0);
-  krPrime.fill(0);
-  kBar.fill(0);
+  secureWipe(mPrime, krPrime, kBar);
   return ss;
 }

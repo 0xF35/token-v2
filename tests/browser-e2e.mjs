@@ -249,7 +249,7 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
       document.getElementById('create-form').requestSubmit();
     })()`);
 
-    await waitFor(() => client.evalJS('!document.getElementById("panel-protect").classList.contains("hidden")'), 12000);
+    await waitFor(() => client.evalJS('!document.getElementById("panel-protect").classList.contains("hidden")'), 20000);
     const dotCount = await client.evalJS('document.querySelectorAll("#protect-sigil-svg circle").length');
     assert.equal(dotCount, 25, '5x5 dot grid identicon should render 25 SVG circles');
 
@@ -260,17 +260,20 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
       document.getElementById('protect-form').requestSubmit();
     })()`);
 
-    await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 12000);
+    await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 20000);
     const homeSub = await client.evalJS('document.getElementById("home-sigil-sub").textContent');
     assert.ok(!homeSub.includes('Zero-DB'), 'home-sigil-sub must not contain Zero-DB');
     assert.match(homeSub, /^CRC #[0-9A-F]{8}$/, 'home-sigil-sub should display clean CRC badge');
+    const storedMemKiB = await client.evalJS('JSON.parse(localStorage.getItem("token_v2_vault")).argon2MemoryKiB');
+    assert.equal(storedMemKiB, 65536, 'Hardened vault must seal with 64 MiB (65536 KiB) Argon2id');
 
-    // Derive password for full URL -> should normalize to github.com
+    // Derive password for full URL -> should normalize to github.com via isolated Worker
     await client.evalJS(`(() => {
       const p = document.getElementById('platform');
       p.value = 'https://GitHub.com/login';
       p.dispatchEvent(new Event('input'));
     })()`);
+    await waitFor(() => client.evalJS('document.getElementById("result-password").value.length === 20'));
     const urlPw = await client.evalJS('document.getElementById("result-password").value');
     const normHint = await client.evalJS('document.getElementById("platform-normalized-hint").textContent');
     assert.equal(urlPw.length, 20);
@@ -278,14 +281,23 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
 
     await client.evalJS(`(() => {
       const p = document.getElementById('platform');
+      p.value = 'amazon.com';
+      p.dispatchEvent(new Event('input'));
+    })()`);
+    await waitFor(() => client.evalJS(`document.getElementById("result-password").value.length === 20 && document.getElementById("result-password").value !== ${JSON.stringify(urlPw)}`));
+
+    await client.evalJS(`(() => {
+      const p = document.getElementById('platform');
       p.value = 'github.com';
       p.dispatchEvent(new Event('input'));
     })()`);
+    await waitFor(() => client.evalJS(`document.getElementById("result-password").value === ${JSON.stringify(urlPw)}`));
     const directPw = await client.evalJS('document.getElementById("result-password").value');
     assert.equal(urlPw, directPw, 'URL normalization must yield exact same password as raw domain');
 
     // Check Dual PIN outputs
     await client.evalJS('document.querySelector(\'.mode-pill[data-mode="pin"]\').click()');
+    await waitFor(() => client.evalJS('/^[0-9]{4}$/.test(document.getElementById("result-pin4").value) && /^[0-9]{6}$/.test(document.getElementById("result-pin6").value)'));
     const pin4 = await client.evalJS('document.getElementById("result-pin4").value');
     const pin6 = await client.evalJS('document.getElementById("result-pin6").value');
     assert.match(pin4, /^[0-9]{4}$/);
@@ -299,41 +311,65 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
       document.getElementById('c-new-masterpassword').value = 'NewMasterPass2026!';
       document.getElementById('change-mp-form').requestSubmit();
     })()`);
-    await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 12000);
+    await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 20000);
 
-    // Lock, reject wrong password, unlock with new password
+    // Lock, reject wrong password (check remaining counter), unlock with new password (resets counter)
     await client.evalJS('document.getElementById("lock-vault-btn").click()');
     await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'));
+    const initialTriesHint = await client.evalJS('document.getElementById("unlock-attempts-hint").textContent');
+    assert.match(initialTriesHint, /3 tries remaining/);
 
     await client.evalJS(`(() => {
       document.getElementById('unlock-master-password').value = 'MasterPass2026!';
       document.getElementById('unlock-form').requestSubmit();
     })()`);
-    await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'), 12000);
+    await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'), 20000);
+    const afterOneFailHint = await client.evalJS('document.getElementById("unlock-attempts-hint").textContent');
+    assert.match(afterOneFailHint, /2 tries remaining/);
 
     await client.evalJS(`(() => {
       document.getElementById('unlock-master-password').value = 'NewMasterPass2026!';
       document.getElementById('unlock-form').requestSubmit();
     })()`);
-    await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 12000);
+    await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 20000);
 
     await client.evalJS(`(() => {
+      document.getElementById('result-password').value = '';
       document.querySelector('.mode-pill[data-mode="full"]').click();
       const p = document.getElementById('platform');
       p.value = 'github.com';
       p.dispatchEvent(new Event('input'));
     })()`);
+    await waitFor(() => client.evalJS('document.getElementById("result-password").value.length === 20'));
     const afterRekeyPw = await client.evalJS('document.getElementById("result-password").value');
     assert.equal(afterRekeyPw, directPw, 'Re-keying master password must preserve identical derived passwords');
 
-    // Reset Vault cleanly
+    // Enforce 3-attempt unlock limit: 3 consecutive wrong passwords erase the local vault
+    await client.evalJS('document.getElementById("lock-vault-btn").click()');
+    await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'));
+
+    for (const [idx, expectedHint] of [
+      ['WrongAttempt1!', /2 tries remaining/],
+      ['WrongAttempt2!', /1 try remaining/]
+    ]) {
+      await client.evalJS(`(() => {
+        document.getElementById('unlock-master-password').value = '${idx}';
+        document.getElementById('unlock-form').requestSubmit();
+      })()`);
+      await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'), 20000);
+      const hint = await client.evalJS('document.getElementById("unlock-attempts-hint").textContent');
+      assert.match(hint, expectedHint);
+    }
+
     await client.evalJS(`(() => {
-      document.getElementById('home-wipe-btn').click();
-      document.getElementById('confirm-wipe-btn').click();
+      document.getElementById('unlock-master-password').value = 'WrongAttempt3!';
+      document.getElementById('unlock-form').requestSubmit();
     })()`);
-    await waitFor(() => client.evalJS('!document.getElementById("panel-create").classList.contains("hidden")'));
-    const storedAfterWipe = await client.evalJS('localStorage.getItem("token_v2_vault")');
-    assert.equal(storedAfterWipe, null);
+    await waitFor(() => client.evalJS('!document.getElementById("panel-create").classList.contains("hidden")'), 20000);
+    const storedAfterThreeFails = await client.evalJS('localStorage.getItem("token_v2_vault")');
+    const attemptsAfterThreeFails = await client.evalJS('localStorage.getItem("token_v2_unlock_attempts")');
+    assert.equal(storedAfterThreeFails, null, 'Vault must erase from localStorage after 3 failed unlock attempts');
+    assert.equal(attemptsAfterThreeFails, null, 'Unlock attempt counter must clear after auto-wipe');
 
     // 4. Fresh Mobile Load (390x844, Touch) verifying responsive WebGL canvas & #hold simulator
     await client.send('Emulation.setDeviceMetricsOverride', {
@@ -382,18 +418,19 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
       document.getElementById('secret').value = 'Quantum Secret2026';
       document.getElementById('create-form').requestSubmit();
     })()`);
-    await waitFor(() => client.evalJS('!document.getElementById("panel-protect").classList.contains("hidden")'), 20000);
+    await waitFor(() => client.evalJS('!document.getElementById("panel-protect").classList.contains("hidden")'), 30000);
     await client.evalJS(`(() => {
       document.getElementById('masterpassword').value = 'FallbackPass2026!';
       document.getElementById('c-masterpassword').value = 'FallbackPass2026!';
       document.getElementById('protect-form').requestSubmit();
     })()`);
-    await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 25000);
+    await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 35000);
     await client.evalJS(`(() => {
       const p = document.getElementById('platform');
       p.value = 'github.com';
       p.dispatchEvent(new Event('input'));
     })()`);
+    await waitFor(() => client.evalJS('document.getElementById("result-password").value.length === 20'));
     const fallbackPw = await client.evalJS('document.getElementById("result-password").value');
     assert.equal(fallbackPw, directPw, 'Pure-JS fallback (no Worker / no SubtleCrypto) must derive identical password');
 

@@ -10,7 +10,7 @@
 
 ## Key Capabilities
 - **Zero-Database Architecture**: Stores zero website names and zero passwords locally or in the cloud.
-- **Deterministic Root Identity**: Rebuilds the exact same 512-bit Root Token on any device from First Name, Last Name, and a Personal Secret via canonical length-prefixed framing, PBKDF2-HMAC-SHA512 (150,000 rounds), RFC 9106 Argon2id (8 MiB, t=2, p=1), and KMAC-256.
+- **Deterministic Root Identity**: Rebuilds the exact same 512-bit Root Token on any device from First Name, Last Name, and a Personal Secret via canonical length-prefixed framing, PBKDF2-HMAC-SHA512 (150,000 rounds), RFC 9106 Argon2id (64 MiB, t=2, p=1), and KMAC-256.
 - **Post-Quantum Protection**: Hybrid NIST FIPS 203 ML-KEM-1024 + AES-256-GCM + KMAC-256 envelope protection in browser `localStorage` with an independent 32-bit SHA3-512 CRC gatekeeper chunk.
 - **Unbiased Output Formats**: Smart URL hostname normalization (`https://GitHub.com/login` -> `github.com`) driving SHAKE-256 rejection sampling and Fisher-Yates shuffling for fixed 20-character passwords, 20-character alphanumeric passwords, or 4- and 6-digit PINs.
 - **Zero-Trust Hygiene**: Optional WebAuthn PRF biometric unlock, encrypted `.tok2` portable backup export, 5-minute idle auto-lock, 30-second clipboard clear, and full offline PWA support.

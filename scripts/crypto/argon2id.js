@@ -2,6 +2,7 @@
  * Pure ES Module RFC 9106 Argon2id + BLAKE2b (64-bit hi/lo Uint32 arithmetic)
  * Verified against official RFC 9106 Section 5.3 Argon2id test vectors.
  */
+import { secureWipe } from './keccak.js';
 
 const BLAKE2B_IV_LO = new Uint32Array([
   0xf3bcc908, 0x84caa73b, 0xfe94f82b, 0x5f1d36f1,
@@ -435,7 +436,7 @@ export function argon2id(password, salt, opts = {}) {
   h0In.set(ad, pos); pos += ad.length;
 
   const h0 = blake2b(h0In, 64);
-  h0In.fill(0);
+  secureWipe(h0In);
 
   const mem = new Uint32Array(memoryBlocks * 256);
   const seed = new Uint8Array(72);
@@ -451,11 +452,10 @@ export function argon2id(password, salt, opts = {}) {
         const o = w * 4;
         mem[dst + w] = b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
       }
-      b.fill(0);
+      secureWipe(b);
     }
   }
-  h0.fill(0);
-  seed.fill(0);
+  secureWipe(h0, seed);
 
   const scratchR = new Uint32Array(256);
   const scratchZ = new Uint32Array(256);
@@ -538,13 +538,6 @@ export function argon2id(password, salt, opts = {}) {
   }
   const out = blake2bLong(finalBytes, outLen);
 
-  mem.fill(0);
-  scratchR.fill(0);
-  scratchZ.fill(0);
-  addrInput.fill(0);
-  addrWork.fill(0);
-  addrOut.fill(0);
-  finalBlock.fill(0);
-  finalBytes.fill(0);
+  secureWipe(mem, scratchR, scratchZ, addrInput, addrWork, addrOut, finalBlock, finalBytes);
   return out;
 }

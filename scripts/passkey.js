@@ -1,20 +1,14 @@
 /**
  * Optional local WebAuthn PRF (Biometric / Passkey) Quick-Unlock for Token v2.
- * Wraps the 512-bit Root Token locally using the authenticator's PRF output + KMAC256 + AES-256-GCM.
- * Zero server communication; falls back gracefully if PRF is unsupported by the authenticator.
+ * Wraps the 512-bit Root Token inside the isolated session boundary using the
+ * authenticator's PRF output + KMAC256 + AES-256-GCM.
  */
 
-import { kmac256 } from './crypto/keccak.js';
-import {
-  aesGcmEncrypt,
-  aesGcmDecrypt,
-  bytesToBase64Url,
-  base64UrlToBytes,
-  computeTokenSigil
-} from './crypto/vault.js';
+import { secureWipe } from './crypto/keccak.js';
+import { bytesToBase64Url } from './crypto/vault.js';
+import { wrapPasskeyWithSession, unlockPasskeyIntoSession } from './vault-client.js';
 
 const PASSKEY_STORAGE_KEY = 'token_v2_passkey';
-const encoder = new TextEncoder();
 
 export function isPasskeySupported() {
   return Boolean(
@@ -48,7 +42,7 @@ export function clearPasskeyEnvelope() {
   }
 }
 
-export async function registerPasskeyUnlock(tokenBytes, sigil) {
+export async function registerPasskeyUnlock(sigil) {
   if (!isPasskeySupported()) {
     throw new Error('Passkeys require HTTPS and a compatible browser');
   }
@@ -110,19 +104,16 @@ export async function registerPasskeyUnlock(tokenBytes, sigil) {
     if (getExt.prf?.results?.first) {
       prfBytes = new Uint8Array(getExt.prf.results.first);
     }
+    secureWipe(getChallenge);
   }
 
   if (!prfBytes || prfBytes.length < 16) {
+    secureWipe(challenge, userId, prfSalt);
     throw new Error('This authenticator does not support the WebAuthn PRF extension');
   }
 
   const credIdB64 = bytesToBase64Url(new Uint8Array(cred.rawId));
-  const wrapKey = kmac256(prfBytes, prfSalt, 32, 'TOKENV2-WEBAUTHN-PRF');
-  const aad = encoder.encode(`TOKENV2-PASSKEY|${credIdB64}`);
-  const { iv, ct } = await aesGcmEncrypt(wrapKey, tokenBytes, aad);
-
-  prfBytes.fill(0);
-  wrapKey.fill(0);
+  const { iv, ct } = await wrapPasskeyWithSession(credIdB64, prfBytes, prfSalt);
 
   const envelope = {
     version: 1,
@@ -131,6 +122,7 @@ export async function registerPasskeyUnlock(tokenBytes, sigil) {
     iv: bytesToBase64Url(iv),
     wrappedRoot: bytesToBase64Url(ct)
   };
+  secureWipe(challenge, userId, prfBytes, prfSalt);
   localStorage.setItem(PASSKEY_STORAGE_KEY, JSON.stringify(envelope));
   return envelope;
 }
@@ -142,8 +134,17 @@ export async function unlockWithPasskey() {
 
   const challenge = new Uint8Array(32);
   crypto.getRandomValues(challenge);
-  const credId = base64UrlToBytes(envelope.credentialId);
-  const prfSalt = base64UrlToBytes(envelope.prfSalt);
+  const b64 = envelope.credentialId.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+  const bin = atob(b64 + pad);
+  const credId = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) credId[i] = bin.charCodeAt(i);
+
+  const prfB64 = envelope.prfSalt.replace(/-/g, '+').replace(/_/g, '/');
+  const prfPad = prfB64.length % 4 === 0 ? '' : '='.repeat(4 - (prfB64.length % 4));
+  const prfBin = atob(prfB64 + prfPad);
+  const prfSalt = new Uint8Array(prfBin.length);
+  for (let i = 0; i < prfBin.length; i++) prfSalt[i] = prfBin.charCodeAt(i);
 
   const assertion = await navigator.credentials.get({
     publicKey: {
@@ -161,21 +162,14 @@ export async function unlockWithPasskey() {
   const ext = assertion?.getClientExtensionResults?.() || {};
   const first = ext.prf?.results?.first;
   if (!first) {
+    secureWipe(challenge, credId, prfSalt);
     throw new Error('Passkey PRF secret unavailable');
   }
 
   const prfBytes = new Uint8Array(first);
-  const wrapKey = kmac256(prfBytes, prfSalt, 32, 'TOKENV2-WEBAUTHN-PRF');
-  const iv = base64UrlToBytes(envelope.iv);
-  const ct = base64UrlToBytes(envelope.wrappedRoot);
-  const aad = encoder.encode(`TOKENV2-PASSKEY|${envelope.credentialId}`);
-
   try {
-    const tokenBytes = await aesGcmDecrypt(wrapKey, iv, ct, aad);
-    const sigil = computeTokenSigil(tokenBytes);
-    return { tokenBytes, sigil };
+    return await unlockPasskeyIntoSession(envelope, prfBytes);
   } finally {
-    prfBytes.fill(0);
-    wrapKey.fill(0);
+    secureWipe(challenge, credId, prfSalt, prfBytes);
   }
 }

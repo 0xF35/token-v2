@@ -1,18 +1,26 @@
 /**
  * Token v2 Client Bridge & Zero-Database Storage Manager
- * Runs heavy KDF / ML-KEM-1024 operations inside a Web Worker when available,
- * with automatic fallback to main-thread async execution.
+ * Runs heavy KDF / ML-KEM-1024 operations inside an isolated Web Worker when available
+ * so K_root stays out of the UI thread; falls back cleanly to a non-extractable
+ * RAM-sealed session box on main thread if Web Workers fail or are restricted.
  */
+import { kmac256, secureWipe } from './crypto/keccak.js';
 import {
   deriveIdentityToken,
   protectToken,
   unlockVault,
   derivePassword,
+  aesGcmEncrypt,
+  aesGcmDecrypt,
+  computeTokenSigil,
+  createSessionKeyBox,
+  base64UrlToBytes,
   VAULT_VERSION
 } from './crypto/vault.js';
-import { mlkem1024KeyGen, mlkem1024Encaps, mlkem1024Decaps } from './crypto/mlkem1024.js';
 
 const STORAGE_KEY = 'token_v2_vault';
+const encoder = new TextEncoder();
+const localSessionBox = createSessionKeyBox();
 
 class CryptoBridge {
   constructor() {
@@ -87,7 +95,7 @@ class CryptoBridge {
           job.resolve(result);
         } else if (type === 'error') {
           this.pending.delete(id);
-          if (error?.code === 'INVALID_CRC') {
+          if (error?.code === 'INVALID_CRC' || error?.code === 'NO_SESSION') {
             const err = new Error(error?.message || 'Cryptographic error');
             err.code = error.code;
             job.reject(err);
@@ -135,16 +143,20 @@ export function deriveIdentity(firstName, lastName, secret, onProgress) {
     'deriveIdentity',
     { firstName, lastName, secret },
     onProgress,
-    () => deriveIdentityToken(firstName, lastName, secret, onProgress)
+    async () => {
+      const derived = await deriveIdentityToken(firstName, lastName, secret, onProgress);
+      await localSessionBox.seal(derived.tokenBytes);
+      return { sigil: derived.sigil, elapsedMs: derived.elapsedMs, unlocked: true };
+    }
   );
 }
 
-export function protectIdentityToken(tokenBytes, masterPassword, onProgress) {
+export function protectIdentityToken(masterPassword, onProgress) {
   return bridge.run(
-    'protectToken',
-    { tokenBytes: Array.from(tokenBytes), masterPassword },
+    'protectSession',
+    { masterPassword },
     onProgress,
-    () => protectToken(tokenBytes, masterPassword, onProgress)
+    () => localSessionBox.withUnwrapped((tokenBytes) => protectToken(tokenBytes, masterPassword, onProgress))
   );
 }
 
@@ -153,35 +165,80 @@ export function unlockStoredVault(vault, masterPassword, onProgress) {
     'unlockVault',
     { vault, masterPassword },
     onProgress,
-    () => unlockVault(vault, masterPassword, onProgress)
+    async () => {
+      const res = await unlockVault(vault, masterPassword, onProgress);
+      await localSessionBox.seal(res.tokenBytes);
+      return { sigil: res.sigil, elapsedMs: res.elapsedMs, unlocked: true };
+    }
   );
 }
 
-export function deriveSitePassword(tokenBytes, options) {
-  return derivePassword(tokenBytes, options);
+export function deriveSitePassword(options) {
+  return bridge.run(
+    'derivePassword',
+    { options },
+    null,
+    () => localSessionBox.withUnwrapped((tokenBytes) => derivePassword(tokenBytes, options))
+  );
 }
 
-export function benchmarkPostQuantum() {
-  return bridge.run('benchmarkPQ', {}, null, async () => {
-    const t0 = performance.now();
-    const { ek, dk } = mlkem1024KeyGen();
-    const tKeyGen = performance.now();
-    const { ct, ss } = mlkem1024Encaps(ek);
-    const tEncaps = performance.now();
-    const ss2 = mlkem1024Decaps(dk, ct);
-    const tDecaps = performance.now();
-    const verified = ss.every((v, i) => v === ss2[i]);
-    dk.fill(0);
-    ss.fill(0);
-    ss2.fill(0);
-    return {
-      keyGenMs: Math.round((tKeyGen - t0) * 10) / 10,
-      encapsMs: Math.round((tEncaps - tKeyGen) * 10) / 10,
-      decapsMs: Math.round((tDecaps - tEncaps) * 10) / 10,
-      totalMs: Math.round((tDecaps - t0) * 10) / 10,
-      verified
-    };
-  });
+export async function wrapPasskeyWithSession(credIdB64, prfBytes, prfSalt) {
+  const prfArr = new Uint8Array(prfBytes);
+  const saltArr = new Uint8Array(prfSalt);
+  try {
+    return await bridge.run(
+      'wrapPasskeySession',
+      { credIdB64, prfBytes: Array.from(prfArr), prfSalt: Array.from(saltArr) },
+      null,
+      async () => {
+        const wrapKey = kmac256(prfArr, saltArr, 32, 'TOKENV2-WEBAUTHN-PRF');
+        const aad = encoder.encode(`TOKENV2-PASSKEY|${credIdB64}`);
+        try {
+          return await localSessionBox.withUnwrapped((tokenBytes) => aesGcmEncrypt(wrapKey, tokenBytes, aad));
+        } finally {
+          secureWipe(wrapKey);
+        }
+      }
+    );
+  } finally {
+    secureWipe(prfArr, saltArr);
+  }
+}
+
+export async function unlockPasskeyIntoSession(envelope, prfBytes) {
+  const prfArr = new Uint8Array(prfBytes);
+  try {
+    return await bridge.run(
+      'unlockPasskeySession',
+      { envelope, prfBytes: Array.from(prfArr) },
+      null,
+      async () => {
+        const prfSalt = base64UrlToBytes(envelope.prfSalt);
+        const wrapKey = kmac256(prfArr, prfSalt, 32, 'TOKENV2-WEBAUTHN-PRF');
+        const iv = base64UrlToBytes(envelope.iv);
+        const ct = base64UrlToBytes(envelope.wrappedRoot);
+        const aad = encoder.encode(`TOKENV2-PASSKEY|${envelope.credentialId}`);
+        try {
+          const tokenBytes = await aesGcmDecrypt(wrapKey, iv, ct, aad);
+          const sigil = computeTokenSigil(tokenBytes);
+          await localSessionBox.seal(tokenBytes);
+          return { sigil, unlocked: true };
+        } finally {
+          secureWipe(prfSalt, wrapKey, iv, ct);
+        }
+      }
+    );
+  } finally {
+    secureWipe(prfArr);
+  }
+}
+
+export function lockSessionKeys() {
+  localSessionBox.wipe();
+  if (bridge.worker && !bridge.workerFailed) {
+    return bridge.run('lockSession', {}, null, async () => true).catch(() => true);
+  }
+  return Promise.resolve(true);
 }
 
 // --- Zero-Database LocalStorage Persistence ---
@@ -226,9 +283,45 @@ export function saveVault(vault) {
   }
 }
 
+export const MAX_UNLOCK_ATTEMPTS = 3;
+const UNLOCK_ATTEMPTS_KEY = 'token_v2_unlock_attempts';
+
+export function getUnlockAttempts() {
+  try {
+    const raw = localStorage.getItem(UNLOCK_ATTEMPTS_KEY);
+    const parsed = Number.parseInt(raw || '0', 10);
+    if (!Number.isFinite(parsed) || parsed < 0) return 0;
+    return parsed;
+  } catch {
+    return 0;
+  }
+}
+
+export function incrementUnlockAttempts() {
+  const next = getUnlockAttempts() + 1;
+  try {
+    localStorage.setItem(UNLOCK_ATTEMPTS_KEY, String(next));
+  } catch {
+    // Ignore storage errors when recording attempts
+  }
+  return {
+    attempts: next,
+    remaining: Math.max(0, MAX_UNLOCK_ATTEMPTS - next)
+  };
+}
+
+export function resetUnlockAttempts() {
+  try {
+    localStorage.removeItem(UNLOCK_ATTEMPTS_KEY);
+  } catch {
+    // Ignore storage errors when clearing attempts
+  }
+}
+
 export function clearVault() {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(UNLOCK_ATTEMPTS_KEY);
   } catch {
     // Ignore storage errors when clearing
   }

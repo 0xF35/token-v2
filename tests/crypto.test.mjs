@@ -38,7 +38,8 @@ import {
   deriveIdentityToken,
   protectToken,
   unlockVault,
-  derivePassword
+  derivePassword,
+  createSessionKeyBox
 } from '../scripts/crypto/vault.js';
 
 test('FIPS 202 SHA3-256, SHA3-512, SHAKE128, SHAKE256 match OpenSSL', () => {
@@ -176,11 +177,11 @@ test('Argon2id identity derivation, ML-KEM-1024 vault seal, CRC gatekeeper, and 
   assert.deepEqual(id1.tokenBytes, id2.tokenBytes);
   assert.equal(id1.sigil.id, id2.sigil.id);
   assert.equal(id1.sigil.grid.length, 5);
-  assert.ok(id1.elapsedMs < 2000, `Expected fast KDF (<2000ms), got ${id1.elapsedMs}ms`);
+  assert.ok(id1.elapsedMs < 5000, `Expected fast KDF (<5000ms), got ${id1.elapsedMs}ms`);
 
   const { vault } = await protectToken(id1.tokenBytes, 'Quantum-Master-Pass-99!');
   assert.equal(vault.version, 2);
-  assert.equal(vault.argon2MemoryKiB, 8192);
+  assert.equal(vault.argon2MemoryKiB, 65536);
   assert.match(vault.crcChunk, /^[0-9a-f]{8}$/);
 
   await assert.rejects(
@@ -234,6 +235,7 @@ test('HTML DOM IDs, CSP purity, static assets, Service Worker, _headers, and JS 
   assert.ok(!appHtml.includes(' style="'), 'app/index.html must not contain inline style attributes under strict CSP');
 
   const appSrc = fs.readFileSync('scripts/app.js', 'utf8');
+  assert.ok(!appSrc.includes('innerHTML'), 'scripts/app.js must not use innerHTML DOM sinks');
   const appMatches = [...appSrc.matchAll(/(?:\$\(|getElementById\()'([^']+)'/g)].map((m) => m[1]);
   for (const id of new Set(appMatches)) {
     assert.ok(appHtml.includes(`id="${id}"`), `scripts/app.js references missing DOM id="${id}"`);
@@ -336,4 +338,25 @@ test('Pure-JS WebCrypto fallback matches Node SubtleCrypto byte-for-byte', async
   const tampered = fbCt.slice();
   tampered[tampered.length - 1] ^= 0x01;
   assert.throws(() => aes256GcmDecryptFallback(aesKey, iv, tampered, aad));
+});
+
+test('SessionKeyBox seals K_root with non-extractable key and random-wipes source buffer', async () => {
+  const secret = new Uint8Array(64).map((_, i) => (i * 13 + 7) & 0xff);
+  const expectedCopy = new Uint8Array(secret);
+  const box = createSessionKeyBox();
+
+  await box.seal(secret);
+  assert.equal(secret.every((b) => b === 0), true, 'Original tokenBytes must be randomized then wiped on seal()');
+  assert.equal(box.isUnlocked(), true);
+
+  let derivedInside = null;
+  await box.withUnwrapped((raw) => {
+    assert.deepEqual(raw, expectedCopy);
+    derivedInside = derivePassword(raw, { platform: 'github.com', mode: 'full', length: 20 });
+  });
+  assert.equal(derivedInside.password.length, 20);
+
+  box.wipe();
+  assert.equal(box.isUnlocked(), false);
+  await assert.rejects(() => box.withUnwrapped(() => {}));
 });

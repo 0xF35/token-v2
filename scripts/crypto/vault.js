@@ -4,7 +4,7 @@
  * Architecture:
  * 1. Deterministic Identity Root Token (512-bit):
  *    Canonical length-prefixed framing -> WebCrypto PBKDF2-HMAC-SHA512 (150k rounds)
- *    -> RFC 9106 Argon2id (8 MiB, t=2, p=1) -> KMAC-256 final mixing.
+ *    -> RFC 9106 Argon2id (64 MiB, t=2, p=1) -> KMAC-256 final mixing.
  * 2. Zero-Database Key-Hash CRC Gatekeeper:
  *    Stores ONLY an 8-hex-char (32-bit) CRC chunk of an independent domain-separated
  *    SHA3-512 hash of the Master Key. Leaks 0 bits of any encryption or KEM key.
@@ -16,7 +16,7 @@
  *    with rejection sampling and unbiased Fisher-Yates shuffling (zero modulo bias).
  */
 
-import { sha3_256, sha3_512, kmac256, KeccakSponge, bytesToHex } from './keccak.js';
+import { sha3_256, sha3_512, kmac256, KeccakSponge, bytesToHex, secureWipe } from './keccak.js';
 import { argon2id } from './argon2id.js';
 import {
   pbkdf2Sha512Fallback,
@@ -36,7 +36,7 @@ const encoder = new TextEncoder();
 export const VAULT_VERSION = 2;
 export const IDENTITY_PBKDF2_ITERS = 150000;
 export const MASTER_PBKDF2_ITERS = 210000;
-export const ARGON2_MEMORY_KIB = 8192; // 8 MiB
+export const ARGON2_MEMORY_KIB = 65536; // 64 MiB (OWASP-hardened offline KDF)
 export const ARGON2_PASSES = 2;
 
 const FULL_LOWER = 'abcdefghijklmnopqrstuvwxyz';
@@ -212,7 +212,7 @@ export function computeTokenSigil(tokenBytes) {
     }
   }
 
-  digest.fill(0);
+  secureWipe(digest);
   return { id, color, grid, asciiRows: rows };
 }
 
@@ -231,7 +231,7 @@ export async function deriveIdentityToken(firstName, lastName, secret, onProgres
     onProgress?.(25 + frac * 25, 'PBKDF2-HMAC-SHA512 (150k rounds)');
   });
 
-  onProgress?.(55, 'RFC 9106 Argon2id (8 MiB memory-hard)');
+  onProgress?.(55, 'RFC 9106 Argon2id (64 MiB memory-hard)');
   await yieldFrame();
   const argonOut = argon2id(pbkdf, idSalt.subarray(0, 16), {
     t: ARGON2_PASSES,
@@ -243,10 +243,7 @@ export async function deriveIdentityToken(firstName, lastName, secret, onProgres
   const tokenBytes = kmac256(argonOut, pbkdf, 64, 'TOKENV2-IDENTITY-ROOT');
   const sigil = computeTokenSigil(tokenBytes);
 
-  frame.fill(0);
-  idSalt.fill(0);
-  pbkdf.fill(0);
-  argonOut.fill(0);
+  secureWipe(frame, idSalt, pbkdf, argonOut);
 
   const elapsedMs = Math.round((performance.now() - t0) * 10) / 10;
   onProgress?.(100, '512-bit Root Token ready');
@@ -319,11 +316,7 @@ async function deriveMasterKeySchedule(masterPassword, salt, iterations, memKiB,
   const kKek = kmac256(kMaster, salt, 32, 'TOKENV2-KEK');
   const kSym = kmac256(kMaster, salt, 32, 'TOKENV2-SYM');
 
-  mpBytes.fill(0);
-  pbkdf.fill(0);
-  argonOut.fill(0);
-  kMaster.fill(0);
-  crcDigest.fill(0);
+  secureWipe(mpBytes, pbkdf, argonOut, kMaster, crcDigest);
 
   return { crcChunk, kKek, kSym };
 }
@@ -360,11 +353,7 @@ export async function protectToken(tokenBytes, masterPassword, onProgress) {
   const rootAad = encoder.encode(`TOKENV2-ROOT|${crcChunk}|${ekHashHex}`);
   const { iv: ivRoot, ct: wrappedRoot } = await aesGcmEncrypt(kVault, tokenBytes, rootAad);
 
-  kKek.fill(0);
-  kSym.fill(0);
-  dk.fill(0);
-  ssKem.fill(0);
-  kVault.fill(0);
+  secureWipe(kKek, kSym, dk, ssKem, kVault);
 
   const vault = {
     version: VAULT_VERSION,
@@ -413,8 +402,7 @@ export async function unlockVault(vault, masterPassword, onProgress) {
   );
 
   if (!constantTimeStringEqual(crcChunk, vault.crcChunk)) {
-    kKek.fill(0);
-    kSym.fill(0);
+    secureWipe(kKek, kSym);
     const err = new Error('Incorrect Master Password (CRC gatekeeper mismatch)');
     err.code = 'INVALID_CRC';
     throw err;
@@ -429,8 +417,7 @@ export async function unlockVault(vault, masterPassword, onProgress) {
   const wrappedRoot = base64UrlToBytes(vault.wrappedRoot);
 
   if (ek.length !== MLKEM1024_EK_BYTES || ctKem.length !== MLKEM1024_CT_BYTES) {
-    kKek.fill(0);
-    kSym.fill(0);
+    secureWipe(kKek, kSym);
     throw new Error('Corrupted ML-KEM-1024 envelope parameters');
   }
 
@@ -457,11 +444,7 @@ export async function unlockVault(vault, masterPassword, onProgress) {
       elapsedMs: Math.round((performance.now() - t0) * 10) / 10
     };
   } finally {
-    kKek.fill(0);
-    kSym.fill(0);
-    if (dk) dk.fill(0);
-    if (ssKem) ssKem.fill(0);
-    if (kVault) kVault.fill(0);
+    secureWipe(kKek, kSym, dk, ssKem, kVault);
   }
 }
 
@@ -535,7 +518,7 @@ export function derivePassword(tokenBytes, options = {}) {
   shuffleUnbiased(chars, sponge);
   const password = chars.join('');
 
-  seed.fill(0);
+  secureWipe(seed);
   sponge.wipe();
 
   const entropyBits = estimateEntropyBits(mode, length);
@@ -577,3 +560,93 @@ export function evaluateInputStrength(text) {
   }
   return { score, label, bits };
 }
+
+/**
+ * Ephemeral in-memory key isolator.
+ * Seals the 512-bit Root Token using a non-extractable WebCrypto AES-256-GCM key
+ * when SubtleCrypto is available, or an ephemeral CSPRNG one-time pad otherwise,
+ * and random-overwrites + zeros every unwrapped buffer immediately after use.
+ */
+export function createSessionKeyBox() {
+  let box = null;
+  const aad = encoder.encode('TOKENV2-SESSION-RAM-V1');
+
+  function wipeBox() {
+    if (!box) return;
+    if (box.mode === 'subtle') {
+      secureWipe(box.iv, box.ct);
+    } else {
+      secureWipe(box.pad, box.masked);
+    }
+    box = null;
+  }
+
+  return {
+    isUnlocked() {
+      return box !== null;
+    },
+
+    async seal(tokenBytes) {
+      if (!(tokenBytes instanceof Uint8Array) || tokenBytes.length !== 64) {
+        throw new Error('Root token must be 64 bytes');
+      }
+      wipeBox();
+      const copy = new Uint8Array(tokenBytes);
+      secureWipe(tokenBytes);
+
+      const subtle = getSubtle();
+      if (subtle && typeof subtle.generateKey === 'function') {
+        try {
+          const key = await subtle.generateKey(
+            { name: 'AES-GCM', length: 256 },
+            false, // non-extractable session key kept in browser native keystore
+            ['encrypt', 'decrypt']
+          );
+          const iv = getRandomBytes(12);
+          const ctBuf = await subtle.encrypt(
+            { name: 'AES-GCM', iv, additionalData: aad, tagLength: 128 },
+            key,
+            copy
+          );
+          secureWipe(copy);
+          box = { mode: 'subtle', key, iv, ct: new Uint8Array(ctBuf) };
+          return;
+        } catch {
+          // Fall back to CSPRNG one-time pad
+        }
+      }
+
+      const pad = getRandomBytes(64);
+      const masked = new Uint8Array(64);
+      for (let i = 0; i < 64; i++) masked[i] = copy[i] ^ pad[i];
+      secureWipe(copy);
+      box = { mode: 'otp', pad, masked };
+    },
+
+    async withUnwrapped(fn) {
+      if (!box) throw new Error('Unlocked 512-bit Root Token is required');
+      let plain;
+      if (box.mode === 'subtle') {
+        const ptBuf = await getSubtle().decrypt(
+          { name: 'AES-GCM', iv: box.iv, additionalData: aad, tagLength: 128 },
+          box.key,
+          box.ct
+        );
+        plain = new Uint8Array(ptBuf);
+      } else {
+        plain = new Uint8Array(64);
+        for (let i = 0; i < 64; i++) plain[i] = box.masked[i] ^ box.pad[i];
+      }
+      try {
+        return await fn(plain);
+      } finally {
+        secureWipe(plain);
+      }
+    },
+
+    wipe() {
+      wipeBox();
+    }
+  };
+}
+

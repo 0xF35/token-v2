@@ -4,6 +4,7 @@
  * on mobile Safari or restricted Worker scopes).
  * Produces byte-for-byte identical output to WebCrypto SubtleCrypto.
  */
+import { secureWipe } from './keccak.js';
 
 // --- SHA-512 (64-bit hi/lo Uint32) ---
 
@@ -340,6 +341,7 @@ export async function pbkdf2Sha512Fallback(
     const take = Math.min(64, outBytes - offset);
     out.set(t.subarray(0, take), offset);
   }
+  secureWipe(u, t, saltBlock, ctx.iHi, ctx.iLo, ctx.oHi, ctx.oLo, ctx.workHi, ctx.workLo, ctx.innerBlock, ctx.outerBlock, W_HI, W_LO);
   onProgressFraction?.(1);
   return out;
 }
@@ -527,6 +529,7 @@ export function aes256GcmEncryptFallback(keyBytes, iv12, plaintext, aadBytes) {
   const out = new Uint8Array(ct.length + 16);
   out.set(ct, 0);
   out.set(tag, ct.length);
+  secureWipe(rk, h, j0, cb, ks, s, tag);
   return out;
 }
 
@@ -552,6 +555,7 @@ export function aes256GcmDecryptFallback(keyBytes, iv12, ctWithTag, aadBytes) {
     diff |= tag[i] ^ (expectedTag[i] ^ s[i]);
   }
   if (diff !== 0) {
+    secureWipe(rk, h, j0, s, expectedTag);
     throw new Error('AES-GCM authentication failed');
   }
 
@@ -566,5 +570,6 @@ export function aes256GcmDecryptFallback(keyBytes, iv12, ctWithTag, aadBytes) {
       pt[off + i] = ct[off + i] ^ ks[i];
     }
   }
+  secureWipe(rk, h, j0, s, expectedTag, cb, ks);
   return pt;
 }

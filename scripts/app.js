@@ -3,11 +3,16 @@ import {
   protectIdentityToken,
   unlockStoredVault,
   deriveSitePassword,
+  lockSessionKeys,
   loadVault,
   saveVault,
   clearVault,
   validateVaultObject,
-  hasLegacyV1Token
+  hasLegacyV1Token,
+  MAX_UNLOCK_ATTEMPTS,
+  getUnlockAttempts,
+  incrementUnlockAttempts,
+  resetUnlockAttempts
 } from './vault-client.js';
 import { evaluateInputStrength, normalizePlatformInput } from './crypto/vault.js';
 import {
@@ -23,9 +28,10 @@ const FIXED_PASSWORD_LENGTH = 20;
 const state = {
   view: 'landing',
   panel: 'create',
-  tokenBytes: null,
+  unlocked: false,
   sigil: null,
   pwMode: 'full', // 'full' | 'alnum' | 'pin'
+  deriveSeq: 0,
   revealed: {
     result: false,
     pin4: false,
@@ -39,8 +45,38 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
-const EYE_OPEN_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
-const EYE_OFF_SVG = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>`;
+function setEyeIcon(btn, isOff) {
+  if (!btn) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '17');
+  svg.setAttribute('height', '17');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const add = (tag, attrs) => {
+    const el = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    svg.appendChild(el);
+  };
+
+  if (isOff) {
+    add('path', { d: 'M9.88 9.88a3 3 0 1 0 4.24 4.24' });
+    add('path', { d: 'M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68' });
+    add('path', { d: 'M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61' });
+    add('line', { x1: '2', x2: '22', y1: '2', y2: '22' });
+  } else {
+    add('path', { d: 'M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z' });
+    add('circle', { cx: '12', cy: '12', r: '3' });
+  }
+  btn.textContent = '';
+  btn.appendChild(svg);
+}
 
 function showToast(message, type = 'info') {
   const toast = $('toast');
@@ -56,11 +92,10 @@ function showToast(message, type = 'info') {
 }
 
 function wipeSessionToken() {
-  if (state.tokenBytes instanceof Uint8Array) {
-    state.tokenBytes.fill(0);
-  }
-  state.tokenBytes = null;
+  state.unlocked = false;
   state.sigil = null;
+  state.deriveSeq++;
+  lockSessionKeys();
   clearInputs(['result-password', 'result-pin4', 'result-pin6']);
   clearInterval(state.idleTimer);
   state.idleTimer = null;
@@ -94,7 +129,7 @@ function syncVaultEntryPanel() {
   const vault = loadVault();
   updateNavVaultButtons(vault);
 
-  if (state.tokenBytes) {
+  if (state.unlocked) {
     renderHomeHeader(vault);
     showVaultPanel('home');
     return;
@@ -157,6 +192,11 @@ function renderUnlockMeta(vault) {
   if (crcEl && vault) {
     crcEl.textContent = `CRC Gate #${vault.crcChunk.toUpperCase()}`;
   }
+  const attemptsEl = $('unlock-attempts-hint');
+  if (attemptsEl) {
+    const remaining = Math.max(1, MAX_UNLOCK_ATTEMPTS - getUnlockAttempts());
+    attemptsEl.textContent = `${remaining} ${remaining === 1 ? 'try' : 'tries'} remaining before auto-wipe`;
+  }
   const passkeyBtn = $('passkey-unlock-btn');
   if (passkeyBtn) {
     const showPk = Boolean(vault && isPasskeySupported() && loadPasskeyEnvelope());
@@ -215,7 +255,7 @@ function renderVaultInspector(vault) {
 
 function resetIdleTimer() {
   clearInterval(state.idleTimer);
-  if (!state.tokenBytes) return;
+  if (!state.unlocked) return;
   state.idleSecondsLeft = 300;
   updateIdleBadge();
   state.idleTimer = setInterval(() => {
@@ -267,9 +307,7 @@ async function handleCreateToken(e) {
     clearInputs(['first-name', 'last-name', 'secret']);
     updateStrengthUI('secret', 'secret-strength-fill', 'secret-strength-label');
 
-    state.tokenBytes = res.tokenBytes instanceof Uint8Array
-      ? res.tokenBytes
-      : new Uint8Array(res.tokenBytes);
+    state.unlocked = Boolean(res.unlocked ?? true);
     state.sigil = res.sigil;
 
     renderSigilInto(
@@ -294,7 +332,7 @@ async function handleProtectToken(e) {
 
   if (!mp || !cmp) return showToast('Enter and confirm a master password', 'error');
   if (mp !== cmp) return showToast('Master passwords do not match', 'error');
-  if (!state.tokenBytes) {
+  if (!state.unlocked) {
     showVaultPanel('create');
     return showToast('Session expired; please start again', 'error');
   }
@@ -304,13 +342,13 @@ async function handleProtectToken(e) {
 
   try {
     const { vault, elapsedMs } = await protectIdentityToken(
-      state.tokenBytes,
       mp,
       updateProgress
     );
     clearInputs(['masterpassword', 'c-masterpassword']);
     updateStrengthUI('masterpassword', 'mp-strength-fill', 'mp-strength-label');
     saveVault(vault);
+    resetUnlockAttempts();
     updateNavVaultButtons(vault);
     renderHomeHeader(vault);
     showVaultPanel('home');
@@ -339,25 +377,37 @@ async function handleUnlockVault(e) {
 
   try {
     const res = await unlockStoredVault(vault, mp, updateProgress);
-    state.tokenBytes = res.tokenBytes instanceof Uint8Array
-      ? res.tokenBytes
-      : new Uint8Array(res.tokenBytes);
+    resetUnlockAttempts();
+    state.unlocked = Boolean(res.unlocked ?? true);
     state.sigil = res.sigil;
     renderHomeHeader(vault);
     showVaultPanel('home');
     $('platform')?.focus();
     showToast(`Unlocked in ${res.elapsedMs} ms`, 'success');
   } catch (err) {
+    const { remaining } = incrementUnlockAttempts();
+    if (remaining <= 0) {
+      wipeSessionToken();
+      clearVault();
+      clearPasskeyEnvelope();
+      resetUnlockAttempts();
+      updateNavVaultButtons(null);
+      showVaultPanel('create');
+      showToast('Vault erased after 3 failed master password attempts', 'error');
+      return;
+    }
     renderUnlockMeta(vault);
     showVaultPanel('unlock');
     $('unlock-master-password')?.focus();
-    showToast(err.message || 'Incorrect master password', 'error');
+    const triesLabel = `${remaining} ${remaining === 1 ? 'try' : 'tries'} remaining before auto-wipe`;
+    showToast(`${err.message || 'Incorrect master password'} (${triesLabel})`, 'error');
   }
 }
 
-function handleDerivePassword(showEmptyError = false) {
-  if (!state.tokenBytes) return;
+async function handleDerivePassword(showEmptyError = false) {
+  if (!state.unlocked) return;
   resetIdleTimer();
+  const seq = ++state.deriveSeq;
   const rawPlatform = $('platform')?.value || '';
   const platform = rawPlatform.trim();
   const hintEl = $('platform-normalized-hint');
@@ -376,27 +426,21 @@ function handleDerivePassword(showEmptyError = false) {
 
   try {
     if (state.pwMode === 'pin') {
-      const p4 = deriveSitePassword(state.tokenBytes, {
-        platform,
-        version: 1,
-        mode: 'pin',
-        length: 4
-      });
-      const p6 = deriveSitePassword(state.tokenBytes, {
-        platform,
-        version: 1,
-        mode: 'pin',
-        length: 6
-      });
+      const [p4, p6] = await Promise.all([
+        deriveSitePassword({ platform, version: 1, mode: 'pin', length: 4 }),
+        deriveSitePassword({ platform, version: 1, mode: 'pin', length: 6 })
+      ]);
+      if (seq !== state.deriveSeq || !state.unlocked) return;
       if ($('result-pin4')) $('result-pin4').value = p4.password;
       if ($('result-pin6')) $('result-pin6').value = p6.password;
     } else {
-      const res = deriveSitePassword(state.tokenBytes, {
+      const res = await deriveSitePassword({
         platform,
         version: 1,
         mode: state.pwMode,
         length: FIXED_PASSWORD_LENGTH
       });
+      if (seq !== state.deriveSeq || !state.unlocked) return;
       if ($('result-password')) $('result-password').value = res.password;
     }
   } catch (err) {
@@ -454,7 +498,7 @@ function startClipboardClearCountdown(seconds) {
 // --- Export / Import / Wipe ---
 
 function handleExportVault() {
-  if (!state.tokenBytes) {
+  if (!state.unlocked) {
     return showToast('Unlock vault before exporting', 'error');
   }
   const vault = loadVault();
@@ -484,6 +528,7 @@ function handleImportFile(event) {
       }
       wipeSessionToken();
       saveVault(parsed);
+      resetUnlockAttempts();
       updateNavVaultButtons(parsed);
       renderUnlockMeta(parsed);
       showVaultPanel('unlock');
@@ -508,6 +553,7 @@ function confirmWipeVault() {
   wipeSessionToken();
   clearVault();
   clearPasskeyEnvelope();
+  resetUnlockAttempts();
   updateNavVaultButtons(null);
   showVaultPanel('create');
   showToast('Vault removed from browser', 'info');
@@ -515,7 +561,7 @@ function confirmWipeVault() {
 
 async function handleChangeMasterPassword(e) {
   e?.preventDefault();
-  if (!state.tokenBytes) return showToast('Unlock vault first', 'error');
+  if (!state.unlocked) return showToast('Unlock vault first', 'error');
   const mp = $('new-masterpassword').value;
   const cmp = $('c-new-masterpassword').value;
   if (!mp || !cmp) return showToast('Enter and confirm new master password', 'error');
@@ -529,7 +575,6 @@ async function handleChangeMasterPassword(e) {
 
   try {
     const { vault, elapsedMs } = await protectIdentityToken(
-      state.tokenBytes,
       mp,
       updateProgress
     );
@@ -545,7 +590,7 @@ async function handleChangeMasterPassword(e) {
 }
 
 async function handlePasskeyToggle() {
-  if (!state.tokenBytes || !state.sigil) return;
+  if (!state.unlocked || !state.sigil) return;
   if (loadPasskeyEnvelope()) {
     clearPasskeyEnvelope();
     syncPasskeyButton();
@@ -553,7 +598,7 @@ async function handlePasskeyToggle() {
     return;
   }
   try {
-    await registerPasskeyUnlock(state.tokenBytes, state.sigil);
+    await registerPasskeyUnlock(state.sigil);
     syncPasskeyButton();
     showToast('Passkey biometric unlock enabled', 'success');
   } catch (err) {
@@ -566,7 +611,8 @@ async function handlePasskeyUnlock() {
   if (!vault) return;
   try {
     const res = await unlockWithPasskey();
-    state.tokenBytes = res.tokenBytes;
+    resetUnlockAttempts();
+    state.unlocked = Boolean(res.unlocked ?? true);
     state.sigil = res.sigil;
     renderHomeHeader(vault);
     showVaultPanel('home');
@@ -609,25 +655,25 @@ function syncModeUI() {
 function wireMaskButton(btnId, inputId, stateKey) {
   const btn = $(btnId);
   if (!btn) return;
-  btn.innerHTML = state.revealed[stateKey] ? EYE_OFF_SVG : EYE_OPEN_SVG;
+  setEyeIcon(btn, state.revealed[stateKey]);
   btn.addEventListener('click', () => {
     const el = $(inputId);
     if (!el) return;
     state.revealed[stateKey] = !state.revealed[stateKey];
     el.type = state.revealed[stateKey] ? 'text' : 'password';
-    btn.innerHTML = state.revealed[stateKey] ? EYE_OFF_SVG : EYE_OPEN_SVG;
+    setEyeIcon(btn, state.revealed[stateKey]);
   });
 }
 
 function wirePasswordToggles() {
   document.querySelectorAll('[data-toggle-target]').forEach((btn) => {
-    btn.innerHTML = EYE_OPEN_SVG;
+    setEyeIcon(btn, false);
     btn.addEventListener('click', () => {
       const target = $(btn.dataset.toggleTarget);
       if (!target) return;
       const isHidden = target.type === 'password';
       target.type = isHidden ? 'text' : 'password';
-      btn.innerHTML = isHidden ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      setEyeIcon(btn, isHidden);
     });
   });
 
