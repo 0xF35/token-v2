@@ -196,7 +196,17 @@ function target() {
 }
 function setActive(n) {
   if (n === active) return;
+  const prev = active;
   active = n;
+  if (prev >= 0) {
+    spin[0] = 0; spin[1] = 0;
+    spinV[0] = 0; spinV[1] = 0;
+    drag = null;
+    if (!["text", "speed", "logo"].includes(chapters[prev].dataset.shape)) {
+      tilt[0] = ((tilt[0] + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      tilt[1] = ((tilt[1] + Math.PI) % TAU + TAU) % TAU - Math.PI;
+    }
+  }
   chapters.forEach((c, k) => c.classList.toggle("on", k === n));
   links.forEach((a, k) => k === n ? a.setAttribute("aria-current", "step") : a.removeAttribute("aria-current"));
   document.body.dataset.theme = chapters[n].dataset.theme || "light";
@@ -211,6 +221,14 @@ function frame(now) {
   const sheet = $(".sheet").getBoundingClientRect();
   const covered = $(".ticker").getBoundingClientRect().top < 80 && sheet.bottom > 60;
   document.body.classList.toggle("past", covered);
+  const ease = 1 - Math.exp(-dt * 4);
+  if (!drag) {
+    spin[0] += spinV[0]; spin[1] += spinV[1];
+    const damp = Math.exp(-dt * 3);
+    spinV[0] *= damp; spinV[1] *= damp;
+  }
+  tilt[0] += (look[0] * 0.35 + spin[0] - tilt[0]) * ease;
+  tilt[1] += (look[1] * 0.22 + spin[1] - tilt[1]) * ease;
   // Weighted follow, so the object glides rather than tracking the scrollbar.
   pos = pos < 0 || calm || Math.abs(goal - pos) > 2.5 ? goal : pos + (goal - pos) * (1 - Math.exp(-dt * 6.5));
   if (ok && !(sheet.top <= 0 && sheet.bottom >= innerHeight)) {
@@ -228,14 +246,6 @@ function frame(now) {
     const A = morph ? morph.place : place(i), B = place(j), k = t * t * (3 - 2 * t);
     const theme = THEMES[chapters[active].dataset.theme || "light"];
     for (const key of ["ink", "accent"]) colour[key] = colour[key].map((v, n) => v + (theme[key][n] - v) * (calm ? 1 : 1 - Math.exp(-dt * 5)));
-    const ease = 1 - Math.exp(-dt * 4);
-    if (!drag) {
-      spin[0] += spinV[0]; spin[1] += spinV[1];
-      const damp = Math.exp(-dt * 3);
-      spinV[0] *= damp; spinV[1] *= damp;
-    }
-    tilt[0] += (look[0] * 0.35 + spin[0] - tilt[0]) * ease;
-    tilt[1] += (look[1] * 0.22 + spin[1] - tilt[1]) * ease;
     gl.uniform1f(uni.t, t); gl.uniform1f(uni.time, calm ? 4 : now / 1000);
     gl.uniform1f(uni.intro, calm ? 1 : Math.min(1, (now - born) / 2400));
     gl.uniform1f(uni.flatA, +A.flat); gl.uniform1f(uni.flatB, +B.flat);
