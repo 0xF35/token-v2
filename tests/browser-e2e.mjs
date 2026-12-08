@@ -257,6 +257,9 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     })()`);
 
     await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 12000);
+    const homeSub = await client.evalJS('document.getElementById("home-sigil-sub").textContent');
+    assert.ok(!homeSub.includes('Zero-DB'), 'home-sigil-sub must not contain Zero-DB');
+    assert.match(homeSub, /^CRC #[0-9A-F]{8}$/, 'home-sigil-sub should display clean CRC badge');
 
     // Derive password for full URL -> should normalize to github.com
     await client.evalJS(`(() => {

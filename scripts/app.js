@@ -181,7 +181,7 @@ function renderHomeHeader(vault) {
     'home-sigil-id',
     'home-sigil-sub',
     state.sigil,
-    vault ? `CRC #${vault.crcChunk.toUpperCase()} • Zero-DB` : 'Unlocked'
+    vault ? `CRC #${vault.crcChunk.toUpperCase()}` : 'Unlocked'
   );
   renderVaultInspector(vault);
   syncPasskeyButton();
