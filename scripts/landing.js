@@ -86,7 +86,7 @@ const shapes = {
     return [r * Math.cos(2 * t) + w * Math.cos(u) * Math.cos(2 * t), r * Math.sin(2 * t) + w * Math.cos(u) * Math.sin(2 * t), 0.28 * Math.sin(3 * t) + w * Math.sin(u)];
   }),
   text: () => textShape(held ? output() : "••••••••••\n••••••••••"),
-  speed: () => textShape(slow ? "55s" : "<1ms"),
+  speed: () => textShape(slow ? "55s" : "1.2s"),
   logo: () => logoShape()
 };
 

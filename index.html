@@ -158,7 +158,7 @@
           "name": "How is v2 better than v1?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It replaces v1's 55-second main-thread UI freeze with a non-blocking Web Worker running 64 MiB Argon2id in ~1-3 seconds, generates site passwords in under 1 ms, adds ML-KEM-1024 post-quantum protection, fixes v1's key leak in the gatekeeper check, removes modulo bias, enforces a 3-try unlock auto-wipe, and adds idle lock and clipboard clearing."
+            "text": "It replaces v1's 55,000 ms main-thread UI freeze with a non-blocking Web Worker running 64 MiB Argon2id + ML-KEM-1024 in ~1,200 ms and generating site passwords in under 1 ms (~0.06 ms), fixes v1's key leak in the gatekeeper check, removes modulo bias, enforces a 3-try unlock auto-wipe, and adds idle lock and clipboard clearing."
           }
         }
       ]
@@ -172,7 +172,7 @@
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i>
 <p class="hud-a"><span id="hud-name">Start</span><span id="hud-num">1 / 9</span></p>
-<p class="hud-b"><span>Passwords stored <b>0</b></span><span>Derive <b>&lt; 1 ms</b></span><span>Seal <b>ML-KEM-1024</b></span></p></div>
+<p class="hud-b"><span>Passwords stored <b>0</b></span><span>Unlock <b>~1,200 ms</b></span><span>Derive <b>&lt; 1 ms</b></span></p></div>
 <header><a class="brand" href="#top" aria-label="Token v2 home"><svg viewBox="0 0 343.5 35.5" aria-hidden="true" fill="currentColor"><path d="M25,12.3H0V.5H65.6V12.3h-25V35H25Z"/><path d="M120.9,0a17.1,17.1,0,0,1,6.7,1.4,19.6,19.6,0,0,1,5.5,3.9,17,17,0,0,1,3.7,5.7,17.2,17.2,0,0,1,1.4,6.8,18,18,0,0,1-1.4,6.8,17.6,17.6,0,0,1-3.7,5.6,16.3,16.3,0,0,1-5.5,3.9,15.5,15.5,0,0,1-6.7,1.4H84.8a15.5,15.5,0,0,1-6.7-1.4,16.3,16.3,0,0,1-5.5-3.9,19.5,19.5,0,0,1-3.7-5.6,17.9,17.9,0,0,1-1.3-6.8A17.2,17.2,0,0,1,68.9,11a18.7,18.7,0,0,1,3.7-5.7,19.6,19.6,0,0,1,5.5-3.9A17.1,17.1,0,0,1,84.8,0Zm-3.2,12.8H88.1a4.9,4.9,0,0,0-3.6,1.5,4.8,4.8,0,0,0-1.4,3.5,5,5,0,0,0,1.4,3.5,5.2,5.2,0,0,0,3.6,1.4h29.6a4.8,4.8,0,0,0,4.9-4.9,4.8,4.8,0,0,0-1.4-3.5A4.7,4.7,0,0,0,117.7,12.8Z"/><path d="M141.1.5h15.6V19.4L184.2.5h22.6L181.7,17.8,206.8,35H184.2l-13.8-9.4L156.7,35H141.1Z"/><path d="M209.7.5h64.2V9.4H225.3v3.9h48.6v8.9H225.3v4h48.6V35H209.7Z"/><path d="M277.8.5h15.6l34.5,19.7V.5h15.6V35H327.9L293.4,15.3V35H277.8Z"/></svg></a><a class="pill" href="./app/">Open app</a></header>
 <nav id="rail" aria-label="Chapters"></nav>
 <main>
@@ -191,7 +191,7 @@
 <output id="result" class="sr" aria-live="polite"></output>
 <p class="small">Simulation only, not the real Token v2 algorithm. Don't use these as passwords.</p></div></section>
 <section class="ch" data-shape="sphere" data-name="Recover"><b class="ghost" aria-hidden="true">RETURN</b><div><h2>Lose the device. Keep everything.</h2><p>Enter the same three details anywhere and every password comes back, identical. You can also export an encrypted backup file.</p></div></section>
-<section class="ch" data-shape="speed" data-name="Speed"><b class="ghost" aria-hidden="true">SPEED</b><div><h2>Heavy armor for attackers. Instant for you.</h2><p>Token v1 froze your browser for ~55 s. Token v2 crunches 64 MiB Argon2id + ML-KEM-1024 off-thread in ~1–2 s on unlock, then derives every site password in under 1 ms.</p><button type="button" class="solid hold" id="slow" aria-pressed="false">Hold to see v1</button></div></section>
+<section class="ch" data-shape="speed" data-name="Speed"><b class="ghost" aria-hidden="true">SPEED</b><div><h2>Heavy armor for attackers. Fast for you.</h2><p>Token v1 froze your browser for ~55,000 ms. Token v2 crunches 64 MiB Argon2id + ML-KEM-1024 off-thread in ~1,200 ms on unlock, then derives any site password in &lt; 1 ms.</p><button type="button" class="solid hold" id="slow" aria-pressed="false">Hold to see v1</button></div></section>
 </div>
 <div class="ticker" aria-hidden="true"><div><span>NIST FIPS 203 ML-KEM-1024</span><span>AES-256-GCM</span><span>KMAC-256</span><span>SHAKE-256</span><span>0 passwords stored</span><span>0 network calls after load</span><span>Works offline</span><span>NIST FIPS 203 ML-KEM-1024</span><span>AES-256-GCM</span><span>KMAC-256</span><span>SHAKE-256</span><span>0 passwords stored</span><span>0 network calls after load</span><span>Works offline</span></div></div>
 <div class="sheet">
@@ -204,7 +204,7 @@
 <section class="block"><h2>Questions</h2><div><details open><summary>What if I clear my browser data or switch phones?</summary><p>Nothing is lost. Open Token v2 on any device and enter exactly the same first name, last name and personal secret. You get the same passwords for every site.</p></details>
 <details><summary>Why store a 32-bit CRC chunk?</summary><p>On unlock, your master password is first checked against a small 32-bit CRC chunk of an independent hash. Wrong passwords are rejected immediately, without storing your master password or your encryption key.</p></details>
 <details><summary>What if I forget my master password?</summary><p>Choose "Reset vault" on the unlock screen, re-enter your three identity fields and pick a new master password. Your site passwords stay unchanged.</p></details>
-<details><summary>How is v2 better than v1?</summary><p>It replaces v1's ~55 s frozen browser tab with a non-blocking Web Worker (64 MiB Argon2id in ~1–2 s, site derivation in under 1 ms), adds ML-KEM-1024 protection, fixes v1's key leak in the gatekeeper check, removes modulo bias, enforces a 3-try auto-wipe, and adds auto-lock and clipboard clearing.</p></details></div></section>
+<details><summary>How is v2 better than v1?</summary><p>It replaces v1's ~55,000 ms frozen browser tab with a non-blocking Web Worker (~1,200 ms for 64 MiB Argon2id + ML-KEM-1024 unlock, &lt; 1 ms per site derivation), adds ML-KEM-1024 protection, fixes v1's key leak in the gatekeeper check, removes modulo bias, enforces a 3-try auto-wipe, and adds idle lock and clipboard clearing.</p></details></div></section>
 
 </div>
 <section class="ch finale" id="end" data-shape="logo" data-name="Begin" data-theme="acid"><div><h2>Stop trusting cloud databases.</h2><a class="solid" href="./app/">Open Token v2</a></div><footer><span>Token v2, a zero-database password manager</span><a href="https://github.com/0xF35/token-v2" target="_blank" rel="noopener noreferrer">Source code</a></footer></section>

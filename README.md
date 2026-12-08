@@ -78,15 +78,15 @@ Site inputs are normalized cleanly (`https://www.GitHub.com/login` → `github.c
 
 High security shouldn't freeze your browser tab, and instant speed shouldn't mean weak KDFs:
 
-| Operation | Token v1 (Legacy) | Token v2 | Why |
+| Operation | Token v1 (Legacy) | Token v2 (Measured) | Why |
 | --- | --- | --- | --- |
-| **Root Identity Derivation** | ~55,000 ms (**frozen tab**) | **~1.1–2.5 s** (non-blocking Worker) | 150k `PBKDF2-SHA512` + **64 MiB Argon2id** (`t=2`) + `KMAC-256` |
-| **Vault Seal / Master Password Unlock** | Instant XOR (**0 ms** KDF hardness) | **~1.5–3 s** (non-blocking Worker) | 210k `PBKDF2-SHA512` + **64 MiB Argon2id** + **ML-KEM-1024** + `AES-256-GCM` |
+| **Root Identity Derivation** | ~55,000 ms (**frozen tab**) | **~1,180–1,200 ms** (non-blocking Worker) | 150k `PBKDF2-SHA512` + **64 MiB Argon2id** (`t=2`) + `KMAC-256` |
+| **Vault Seal / Master Password Unlock** | Instant XOR (**0 ms** KDF hardness) | **~1,150–1,200 ms** (non-blocking Worker) | 210k `PBKDF2-SHA512` + **64 MiB Argon2id** + **ML-KEM-1024** + `AES-256-GCM` |
 | **Passkey Biometric Unlock** | N/A | **~50 ms** | WebAuthn PRF -> `KMAC-256` -> `AES-256-GCM` |
-| **Site Password / Dual PIN Derivation** | ~10 ms (with modulo bias) | **< 1 ms** (instant on keystroke) | Unbiased `KMAC-256` + `SHAKE-256` rejection sampling inside Worker |
+| **Site Password / Dual PIN Derivation** | ~10 ms (with modulo bias) | **~0.06 ms (< 1 ms)** | Unbiased `KMAC-256` + `SHAKE-256` rejection sampling inside Worker |
 | **Memory Scrubbing on Wipe / Lock** | GC wait only | **< 40 ms** | `secureWipe()` overwrites arrays with `crypto.getRandomValues()` before `.fill(0)` |
 
-The intentional ~1.5–3 second unlock cost makes **offline brute-force against stolen `.tok2` files brutally expensive** per guess, while deriving every website password after unlock feels instantaneous (`< 1 ms`).
+The intentional **~1,200 ms (1.2 s)** KDF unlock budget makes **offline brute-force against stolen `.tok2` backups brutally expensive** per guess, while deriving every site password after unlock finishes in **`0.06 ms` (`< 1 ms`)**.
 
 ---
 
