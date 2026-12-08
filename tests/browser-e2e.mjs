@@ -397,12 +397,16 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     const fallbackPw = await client.evalJS('document.getElementById("result-password").value');
     assert.equal(fallbackPw, directPw, 'Pure-JS fallback (no Worker / no SubtleCrypto) must derive identical password');
 
-    // Ensure no uncaught runtime exceptions or HTTP 4xx/5xx responses
+    // Ensure no uncaught runtime exceptions, console CSP errors, or HTTP 4xx/5xx responses
     const exceptions = client.events.filter((e) => e.method === 'Runtime.exceptionThrown');
+    const consoleErrors = client.events.filter(
+      (e) => e.method === 'Runtime.consoleAPICalled' && e.params?.type === 'error'
+    );
     const failedHttp = client.events.filter(
       (e) => e.method === 'Network.responseReceived' && e.params?.response?.status >= 400
     );
     assert.equal(exceptions.length, 0, `Unexpected page exceptions: ${JSON.stringify(exceptions)}`);
+    assert.equal(consoleErrors.length, 0, `Unexpected console errors: ${JSON.stringify(consoleErrors)}`);
     assert.equal(failedHttp.length, 0, `Unexpected HTTP errors: ${JSON.stringify(failedHttp)}`);
   } finally {
     chrome.cleanup();

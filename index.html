@@ -7,22 +7,32 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self';">
-<title>Token v2 — Passwords Without a Database</title>
+<title>Token v2 — Zero-Database Post-Quantum Password Manager</title>
 <meta name="author" content="Dhruval Parmar">
-<meta name="description" content="A password manager that stores zero passwords. Derive a unique password for every website locally, with post-quantum cryptography.">
+<meta name="creator" content="Dhruval Parmar">
+<meta name="application-name" content="Token v2">
+<meta name="description" content="Zero-database, post-quantum deterministic password manager. Derive unique 20-character passwords and 4/6-digit PINs locally with ML-KEM-1024 and Argon2id.">
+<meta name="keywords" content="zero-database password manager, stateless password manager, deterministic password generator, post-quantum password manager, ML-KEM-1024, Argon2id, offline password manager, client-side password generator, Token v2">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
 <meta property="og:site_name" content="Token v2">
 <meta property="og:url" content="https://token-v2.0xf35.in/">
-<meta property="og:title" content="Token v2 — Passwords Without a Database">
-<meta property="og:description" content="One identity. Every password. Nothing stored on any server.">
+<meta property="og:title" content="Token v2 — Zero-Database Post-Quantum Password Manager">
+<meta property="og:description" content="One personal identity. Every site password and PIN derived locally with ML-KEM-1024 & Argon2id. Zero passwords stored.">
 <meta property="og:image" content="https://token-v2.0xf35.in/static/banner.jpg">
+<meta property="og:image:alt" content="Token v2 zero-database post-quantum password manager preview banner">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Token v2 — Passwords Without a Database">
-<meta name="twitter:description" content="One identity. Every password. Nothing stored on any server.">
+<meta name="twitter:title" content="Token v2 — Zero-Database Post-Quantum Password Manager">
+<meta name="twitter:description" content="One personal identity. Every password derived locally on any device. Nothing stored on any server.">
 <meta name="twitter:image" content="https://token-v2.0xf35.in/static/banner.jpg">
+<meta name="twitter:image:alt" content="Token v2 zero-database post-quantum password manager">
 <link rel="canonical" href="https://token-v2.0xf35.in/">
+<link rel="sitemap" type="application/xml" title="Sitemap" href="https://token-v2.0xf35.in/sitemap.xml">
+<link rel="alternate" type="text/plain" title="LLMs Technical Summary" href="https://token-v2.0xf35.in/llms.txt">
 <link rel="apple-touch-icon" sizes="180x180" href="./static/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="./static/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="./static/favicon-32x32.png">
@@ -31,6 +41,131 @@
 <link rel="manifest" href="./static/site.webmanifest">
 <link rel="stylesheet" href="./styles/landing.css">
 <script src="./scripts/landing.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://token-v2.0xf35.in/#website",
+      "url": "https://token-v2.0xf35.in/",
+      "name": "Token v2",
+      "description": "Zero-database, post-quantum deterministic password manager.",
+      "inLanguage": "en",
+      "author": {
+        "@type": "Person",
+        "name": "Dhruval Parmar",
+        "url": "https://github.com/0xF35"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://token-v2.0xf35.in/#app",
+      "name": "Token v2",
+      "alternateName": "Token v2 Zero-Database Password Manager",
+      "url": "https://token-v2.0xf35.in/app/",
+      "image": "https://token-v2.0xf35.in/static/banner.jpg",
+      "screenshot": "https://token-v2.0xf35.in/static/banner.jpg",
+      "applicationCategory": "SecurityApplication",
+      "applicationSubCategory": "Password Manager",
+      "operatingSystem": "Web, iOS, Android, Windows, macOS, Linux",
+      "browserRequirements": "Requires modern browser with JavaScript enabled. Works completely offline as a PWA.",
+      "softwareVersion": "2.0",
+      "isAccessibleForFree": true,
+      "license": "https://opensource.org/licenses/MIT",
+      "codeRepository": "https://github.com/0xF35/token-v2",
+      "author": {
+        "@type": "Person",
+        "name": "Dhruval Parmar",
+        "url": "https://github.com/0xF35"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "featureList": [
+        "Zero-database stateless password derivation",
+        "NIST FIPS 203 ML-KEM-1024 + AES-256-GCM hybrid encryption",
+        "PBKDF2-HMAC-SHA512 + RFC 9106 Argon2id (8 MiB) key derivation",
+        "32-bit SHA3-512 CRC gatekeeper check with zero key leakage",
+        "Deterministic 5x5 dot sigil identity confirmation",
+        "Unbiased SHAKE-256 20-character passwords and 4/6-digit PINs",
+        "Offline Progressive Web App (PWA) with zero network calls",
+        "WebAuthn PRF Passkey quick unlock & .tok2 encrypted backups"
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to generate deterministic passwords with zero database using Token v2",
+      "description": "Create an offline post-quantum identity and derive identical passwords on any device without cloud storage.",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Enter three personal details",
+          "text": "Provide your first name, last name, and a personal secret to deterministically derive a 512-bit key and visual 5x5 identity icon."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Lock locally with a master password",
+          "text": "Seal the derived key on your device using ML-KEM-1024, AES-256-GCM, and a 32-bit CRC check value."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Name any site or app",
+          "text": "Enter a website domain to derive a deterministic 20-character password, alphanumeric password, or 4-digit and 6-digit PINs locally."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Recover anywhere with zero cloud sync",
+          "text": "Re-enter the exact same three personal details in any browser to recover identical passwords without cloud servers."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What if I clear my browser data or switch phones?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nothing is lost. Open Token v2 on any device and enter exactly the same first name, last name and personal secret. You get the same passwords for every site."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why store a 32-bit CRC chunk?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On unlock, your master password is first checked against a small 32-bit CRC chunk of an independent hash. Wrong passwords are rejected immediately, without storing your master password or your encryption key."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What if I forget my master password?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Choose Reset vault on the unlock screen, re-enter your three identity fields and pick a new master password. Your site passwords stay unchanged."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is v2 better than v1?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It runs about 500-1000x faster without freezing your screen, adds ML-KEM-1024 protection, fixes v1's key leak in the gatekeeper check, removes modulo bias, and adds mobile-ready auto-lock and clipboard clearing."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <div class="floor" aria-hidden="true"></div>

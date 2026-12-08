@@ -245,9 +245,22 @@ test('HTML DOM IDs, CSP purity, static assets, Service Worker, _headers, and JS 
     assert.ok(landingHtml.includes(`id="${id}"`), `scripts/landing.js references missing DOM id="${id}"`);
   }
 
+  for (const html of [landingHtml, appHtml]) {
+    const ldMatches = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    assert.ok(ldMatches.length > 0, 'Page must include Schema.org JSON-LD structured data');
+    for (const m of ldMatches) {
+      const parsed = JSON.parse(m[1]);
+      assert.ok(parsed['@context'] === 'https://schema.org');
+    }
+  }
+
   const requiredFiles = [
     '_headers',
     'sw.js',
+    'robots.txt',
+    'sitemap.xml',
+    'llms.txt',
+    'llms-full.txt',
     'styles/landing.css',
     'styles/style.css',
     'static/apple-touch-icon.png',

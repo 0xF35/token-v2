@@ -1,0 +1,42 @@
+# Token v2 — Full Technical & Cryptographic Reference
+
+Token v2 is a zero-dependency, client-side, post-quantum deterministic password manager hosted at https://token-v2.0xf35.in/ and open-sourced under the MIT License at https://github.com/0xF35/token-v2.
+
+## How Token v2 Differs from Traditional Vaults
+Traditional password managers (Bitwarden, 1Password, LastPass, KeePass) store an encrypted list of every website and login inside one vault database. If the vault is breached or lost without a backup, all credentials are exposed or unrecoverable.
+
+Token v2 stores **zero passwords** and **zero site lists**:
+1. Three personal inputs (First Name, Last Name, Personal Secret) deterministically derive a 512-bit Root Identity Key (`K_root`).
+2. `K_root` is sealed locally on the device inside a hybrid post-quantum NIST FIPS 203 ML-KEM-1024 + AES-256-GCM envelope alongside an independent 32-bit SHA3-512 CRC gatekeeper chunk (`0` bits leaked).
+3. Typing any domain or pasted login URL (`normalizePlatformInput`) deterministically computes that site's unique 20-character Password, 20-character Alphanumeric password, or 4- & 6-digit PINs using KMAC-256 + SHAKE-256 rejection sampling.
+4. Losing a device or clearing storage loses nothing: re-entering the exact three identity inputs in any browser reproduces every password identically.
+
+## Verified Cryptographic Pipeline
+1. **Identity Root Derivation (`K_root`, 64 bytes)**:
+   - Canonical length-prefixed NFC UTF-8 framing (`TOKENV2-ROOT-V2`)
+   - PBKDF2-HMAC-SHA512 (150,000 iterations)
+   - RFC 9106 Argon2id (m = 8192 KiB / 8 MiB, t = 2 passes, p = 1)
+   - KMAC-256 domain-separated final mixing (`TOKENV2-IDENTITY-ROOT`)
+2. **Visual Identity Confirmation (5x5 Dot Sigil)**:
+   - One-way SHA3-256 (`TOKENV2-SIGIL`) renders a deterministic 8-hex-char ID + 5x5 dot grid so users immediately confirm their three inputs match across devices without revealing any bits of `K_root`.
+3. **Local Device Lock (Master Password)**:
+   - PBKDF2-HMAC-SHA512 (210,000 iterations) -> RFC 9106 Argon2id (8 MiB, t = 2, p = 1) -> `K_master`.
+   - 32-bit CRC Gatekeeper: first 8 hex characters of `SHA3-512("TOKENV2-CRC-GATEKEEPER|" || K_master || salt)` allow instant rejection of wrong master passwords with zero cryptographic key leakage.
+   - Per-vault NIST FIPS 203 ML-KEM-1024 keypair; decapsulation key `dk` wrapped with AES-256-GCM(`K_kek`); ML-KEM shared secret combined with `K_sym` via KMAC-256 wraps `K_root` with AES-256-GCM.
+4. **Password & PIN Generation**:
+   - Smart hostname extraction normalizes full URLs (`https://GitHub.com/login` -> `github.com`).
+   - `KMAC256(K_root, version|mode|length|platform)` seeds a SHAKE-256 XOF stream.
+   - Uniform rejection sampling eliminates modulo bias; unbiased Fisher-Yates shuffle ensures uniform character class guarantees (lowercase, uppercase, digits, symbols for `full`; lowercase, uppercase, digits for `alnum`; 4- and 6-digit `pin` outputs).
+5. **Runtime Reliability & Security**:
+   - Runs in a dedicated ES module Web Worker (`scripts/crypto/worker.js`) with a startup/job watchdog and pure-JS fallbacks (`scripts/crypto/fallback-webcrypto.js`) for restricted mobile browsers or non-HTTPS previews.
+   - Zero external CDN dependencies, strict Content Security Policy (`default-src 'self'`), offline-capable Service Worker PWA (`sw.js`), 5-minute idle auto-lock, 30-second clipboard clear, optional WebAuthn PRF passkey unlock, and portable `.tok2` encrypted backup files.
+
+## Frequently Asked Questions
+- **What if I clear my browser data or switch phones?**
+  Nothing is lost. Open Token v2 on any device and enter the exact same First Name, Last Name, and Personal Secret to recover identical passwords for every site.
+- **Why store a 32-bit CRC chunk?**
+  The CRC chunk is derived from an independent hash domain (`TOKENV2-CRC-GATEKEEPER|`), allowing wrong master passwords to be rejected immediately without storing the password or leaking bits of encryption keys.
+- **What if I forget my master password?**
+  Reset the local vault on the unlock screen, re-enter your three identity inputs, and choose a new master password. Every site password remains unchanged.
+- **How is Token v2 better than Token v1?**
+  Token v2 runs 500–1000x faster in a background Web Worker (~100 ms vs ~55,000 ms), adds post-quantum ML-KEM-1024 hybrid wrapping, removes V1's key leak in the gatekeeper check, eliminates modulo bias in password sampling, and adds mobile auto-lock and clipboard hygiene.
