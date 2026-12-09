@@ -264,10 +264,19 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     const insecureHidden = await client.evalJS('document.getElementById("insecure-context-banner").classList.contains("hidden")');
     assert.equal(insecureHidden, true, '127.0.0.1 is a secure context so HTTPS warning must stay hidden');
 
-    // Test Create Identity + Argon2id Web Worker
+    // Test Create Identity (spaces stripped & lowercased) + Argon2id Web Worker
+    const cleanedNames = await client.evalJS(`(() => {
+      const fn = document.getElementById('first-name');
+      const ln = document.getElementById('last-name');
+      fn.value = '  Ada ';
+      ln.value = 'LoVe Lace ';
+      fn.dispatchEvent(new Event('input'));
+      ln.dispatchEvent(new Event('input'));
+      return { first: fn.value, last: ln.value };
+    })()`);
+    assert.equal(cleanedNames.first, 'ada', 'First name must automatically strip spaces and lowercase');
+    assert.equal(cleanedNames.last, 'lovelace', 'Last name must automatically strip spaces and lowercase');
     await client.evalJS(`(() => {
-      document.getElementById('first-name').value = 'ada';
-      document.getElementById('last-name').value = 'lovelace';
       document.getElementById('secret').value = 'Quantum Secret2026';
       document.getElementById('create-form').requestSubmit();
     })()`);
@@ -290,17 +299,49 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     const storedMemKiB = await client.evalJS('JSON.parse(localStorage.getItem("token_v2_vault")).argon2MemoryKiB');
     assert.equal(storedMemKiB, 65536, 'Hardened vault must seal with 64 MiB (65536 KiB) Argon2id');
 
-    // Derive password for full URL -> should normalize to github.com via isolated Worker
-    await client.evalJS(`(() => {
+    // Derive password for full URL (auto-lowercased & no spaces) -> normalizes to github.com via isolated Worker
+    const cleanedPlatform = await client.evalJS(`(() => {
       const p = document.getElementById('platform');
-      p.value = 'https://GitHub.com/login';
+      p.value = ' https://GitHub.com/login ';
       p.dispatchEvent(new Event('input'));
+      return p.value;
     })()`);
+    assert.equal(cleanedPlatform, 'https://github.com/login', 'Site input must strip spaces and lowercase automatically');
     await waitFor(() => client.evalJS('document.getElementById("result-password").value.length === 20'));
     const urlPw = await client.evalJS('document.getElementById("result-password").value');
     const normHint = await client.evalJS('document.getElementById("platform-normalized-hint").textContent');
     assert.equal(urlPw.length, 20);
     assert.equal(normHint, 'Using: github.com');
+
+    await client.send('Browser.grantPermissions', {
+      origin: baseUrl,
+      permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']
+    });
+    await client.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await client.evalJS('document.getElementById("copy-password-btn").click()');
+    await waitFor(() => client.evalJS('!document.getElementById("clipboard-clear-badge").classList.contains("hidden")'));
+    const copiedText = await client.evalJS('navigator.clipboard.readText()');
+    assert.equal(copiedText, urlPw, 'Copy button must copy derived password to clipboard');
+
+    // Focused tab: timer must auto-erase clipboard cleanly at 30s
+    await client.evalJS('window.__origNow = Date.now; Date.now = () => window.__origNow() + 31000;');
+    await waitFor(() => client.evalJS('document.getElementById("clipboard-clear-badge").classList.contains("hidden")'));
+    await client.evalJS('Date.now = window.__origNow;');
+    const wipedText = await client.evalJS('navigator.clipboard.readText()');
+    assert.equal(wipedText, '', 'Clipboard must be erased when countdown expires on focused tab');
+
+    // Unfocused tab: keep clear pending until focus returns, then erase immediately
+    await client.evalJS('document.getElementById("copy-password-btn").click()');
+    await waitFor(() => client.evalJS('!document.getElementById("clipboard-clear-badge").classList.contains("hidden")'));
+    await client.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+    await client.evalJS('Date.now = () => window.__origNow() + 31000;');
+    await waitFor(() => client.evalJS('document.getElementById("clipboard-clear-badge").textContent.includes("Return to tab")'));
+    await client.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await client.evalJS('window.dispatchEvent(new Event("focus"));');
+    await waitFor(() => client.evalJS('document.getElementById("clipboard-clear-badge").classList.contains("hidden")'));
+    await client.evalJS('Date.now = window.__origNow;');
+    const wipedOnFocusText = await client.evalJS('navigator.clipboard.readText()');
+    assert.equal(wipedOnFocusText, '', 'Pending clipboard erase must run immediately when tab regains focus');
 
     await client.evalJS(`(() => {
       const p = document.getElementById('platform');

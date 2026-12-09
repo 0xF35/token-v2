@@ -38,7 +38,9 @@ const state = {
     pin6: false
   },
   clipboardTimer: null,
-  clipboardSecondsLeft: 0,
+  clipboardDeadline: 0,
+  clipboardPendingClear: false,
+  clipboardClearing: false,
   idleTimer: null,
   idleSecondsLeft: 300
 };
@@ -299,8 +301,10 @@ function lockVaultNow(msg = 'Vault locked') {
 
 async function handleCreateToken(e) {
   e?.preventDefault();
-  const firstName = $('first-name').value.trim();
-  const lastName = $('last-name').value.trim();
+  const firstName = $('first-name').value.replace(/\s+/g, '').toLowerCase();
+  const lastName = $('last-name').value.replace(/\s+/g, '').toLowerCase();
+  $('first-name').value = firstName;
+  $('last-name').value = lastName;
   const secret = $('secret').value.trim();
 
   if (!firstName) return showToast('Enter your first name', 'error');
@@ -423,7 +427,7 @@ async function handleDerivePassword(showEmptyError = false) {
   resetIdleTimer();
   const seq = ++state.deriveSeq;
   const rawPlatform = $('platform')?.value || '';
-  const platform = rawPlatform.trim();
+  const platform = rawPlatform.replace(/\s+/g, '').toLowerCase();
   const hintEl = $('platform-normalized-hint');
 
   if (!platform) {
@@ -462,51 +466,145 @@ async function handleDerivePassword(showEmptyError = false) {
   }
 }
 
+function enforceNoSpaceLowercase(inputEl, onClean) {
+  if (!inputEl) return;
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Spacebar') e.preventDefault();
+  });
+  inputEl.addEventListener('input', () => {
+    const raw = inputEl.value;
+    const cleaned = raw.replace(/\s+/g, '').toLowerCase();
+    if (cleaned !== raw) {
+      const caret = inputEl.selectionStart ?? raw.length;
+      const removedBefore = (raw.slice(0, caret).match(/\s+/g) || []).join('').length;
+      inputEl.value = cleaned;
+      const nextCaret = Math.max(0, caret - removedBefore);
+      try {
+        inputEl.setSelectionRange(nextCaret, nextCaret);
+      } catch {
+        // Ignore selection errors on unsupported input types
+      }
+    }
+    onClean?.();
+  });
+}
+
+function writeClipboardViaExec(text) {
+  if (typeof document.execCommand !== 'function') return false;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.className = 'sr-clip';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = Boolean(document.execCommand('copy'));
+    ta.value = '';
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+async function performClipboardWipe() {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText('');
+      return true;
+    } catch {
+      // Fall through to execCommand wipe if unfocused or gesture required
+    }
+  }
+  // Empty selection fails in some execCommand implementations; a single space replaces the secret.
+  return writeClipboardViaExec(' ');
+}
+
+function updateClipboardBadge() {
+  const badge = $('clipboard-clear-badge');
+  if (!badge) return;
+  if (!state.clipboardPendingClear) {
+    badge.classList.add('hidden');
+    return;
+  }
+  const secs = Math.max(0, Math.ceil((state.clipboardDeadline - Date.now()) / 1000));
+  badge.classList.remove('hidden');
+  if (secs > 0) {
+    badge.textContent = `Clipboard clears in ${secs}s`;
+  } else {
+    badge.textContent = document.hasFocus()
+      ? 'Tap anywhere to clear clipboard'
+      : 'Return to tab to clear clipboard';
+  }
+}
+
+async function flushPendingClipboardClear() {
+  if (!state.clipboardPendingClear || !state.clipboardDeadline || state.clipboardClearing) {
+    return false;
+  }
+  if (Date.now() < state.clipboardDeadline) {
+    updateClipboardBadge();
+    return false;
+  }
+  state.clipboardClearing = true;
+  try {
+    const cleared = await performClipboardWipe();
+    if (cleared) {
+      state.clipboardPendingClear = false;
+      state.clipboardDeadline = 0;
+      clearInterval(state.clipboardTimer);
+      state.clipboardTimer = null;
+      updateClipboardBadge();
+      showToast('Clipboard cleared', 'info');
+      return true;
+    }
+    updateClipboardBadge();
+    return false;
+  } finally {
+    state.clipboardClearing = false;
+  }
+}
+
 async function copyFieldValue(inputId, btnId) {
   const input = $(inputId);
   const val = input?.value;
   if (!val) return showToast('Enter a site or app first', 'error');
   resetIdleTimer();
 
-  try {
-    await navigator.clipboard.writeText(val);
-    const btn = $(btnId);
-    if (btn) {
-      btn.textContent = 'Copied';
-      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  let copied = false;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(val);
+      copied = true;
+    } catch {
+      // Fall back to synchronous textarea copy below
     }
-    startClipboardClearCountdown(30);
-  } catch {
+  }
+  if (!copied) {
+    copied = writeClipboardViaExec(val);
+  }
+  if (!copied) {
     input.select();
     showToast('Press Ctrl+C to copy', 'info');
+    return;
   }
+  const btn = $(btnId);
+  if (btn) {
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  }
+  startClipboardClearCountdown(30);
 }
 
 function startClipboardClearCountdown(seconds) {
   clearInterval(state.clipboardTimer);
-  state.clipboardSecondsLeft = seconds;
-  const badge = $('clipboard-clear-badge');
-  if (badge) {
-    badge.classList.remove('hidden');
-    badge.textContent = `Clipboard clears in ${state.clipboardSecondsLeft}s`;
-  }
-  state.clipboardTimer = setInterval(async () => {
-    state.clipboardSecondsLeft--;
-    if (state.clipboardSecondsLeft <= 0) {
-      clearInterval(state.clipboardTimer);
-      state.clipboardTimer = null;
-      if (badge) badge.classList.add('hidden');
-      try {
-        await navigator.clipboard.writeText('');
-      } catch {
-        // Ignore if unfocused
-      }
-      return;
-    }
-    if (badge) {
-      badge.textContent = `Clipboard clears in ${state.clipboardSecondsLeft}s`;
-    }
-  }, 1000);
+  state.clipboardPendingClear = true;
+  state.clipboardDeadline = Date.now() + seconds * 1000;
+  updateClipboardBadge();
+  state.clipboardTimer = setInterval(() => {
+    flushPendingClipboardClear();
+  }, 500);
 }
 
 // --- Export / Import / Wipe ---
@@ -737,6 +835,10 @@ function init() {
     handleDerivePassword(true);
   });
 
+  enforceNoSpaceLowercase($('first-name'));
+  enforceNoSpaceLowercase($('last-name'));
+  enforceNoSpaceLowercase($('platform'), () => handleDerivePassword(false));
+
   const secretEl = $('secret');
   secretEl?.addEventListener('keydown', (e) => {
     if (e.key === ' ') {
@@ -763,8 +865,6 @@ function init() {
   $('change-mp-form')?.addEventListener('submit', handleChangeMasterPassword);
   $('passkey-toggle-btn')?.addEventListener('click', handlePasskeyToggle);
   $('passkey-unlock-btn')?.addEventListener('click', handlePasskeyUnlock);
-
-  $('platform')?.addEventListener('input', () => handleDerivePassword(false));
 
   document.querySelectorAll('.mode-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -806,6 +906,12 @@ function init() {
   $('confirm-wipe-btn')?.addEventListener('click', confirmWipeVault);
   $('toast')?.addEventListener('click', dismissToast);
 
+  window.addEventListener('focus', flushPendingClipboardClear);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') flushPendingClipboardClear();
+  });
+  document.addEventListener('pointerdown', flushPendingClipboardClear, true);
+  document.addEventListener('keydown', flushPendingClipboardClear, true);
   window.addEventListener('beforeunload', wipeSessionToken);
   syncModeUI();
 }

@@ -111,7 +111,7 @@ function getRandomBytes(len) {
  * e.g. "https://GitHub.com/login?next=1" -> "github.com"
  */
 export function normalizePlatformInput(raw) {
-  const trimmed = String(raw ?? '').normalize('NFC').trim().toLowerCase();
+  const trimmed = String(raw ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
   if (!trimmed) return '';
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) || trimmed.includes('/') || trimmed.includes('?') || trimmed.includes('#')) {
     try {
@@ -130,8 +130,8 @@ export function normalizePlatformInput(raw) {
  * Eliminates concatenation ambiguity (e.g. "al"+"ice" vs "a"+"lice").
  */
 export function canonicalSeedFrame(firstName, lastName, secret) {
-  const f = String(firstName ?? '').normalize('NFC').trim().toLowerCase();
-  const l = String(lastName ?? '').normalize('NFC').trim().toLowerCase();
+  const f = String(firstName ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
+  const l = String(lastName ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase();
   const s = String(secret ?? '').normalize('NFC').trim();
 
   if (!f) throw new Error('First name cannot be empty');

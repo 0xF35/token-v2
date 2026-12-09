@@ -298,6 +298,15 @@ holdable($("#hold"), "Hold to reveal", "Release to forget", (v) => {
 });
 holdable($("#slow"), "Hold to see v1", "Still waiting, release for v2", (v) => reshape("speed", () => { slow = v; }));
 
+["#first", "#last", "#site"].forEach((q) => {
+  const el = $(q);
+  el?.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Spacebar") e.preventDefault(); });
+  el?.addEventListener("input", () => {
+    const cleaned = el.value.replace(/\s+/g, "").toLowerCase();
+    if (cleaned !== el.value) el.value = cleaned;
+  });
+});
+
 let typing = 0;
 $$(".fields input").forEach((el) => el.addEventListener("input", () => {
   clearTimeout(typing);
