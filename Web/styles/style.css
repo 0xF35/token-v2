@@ -22,7 +22,6 @@ a,button,input,label{font:inherit;color:inherit;touch-action:manipulation}button
 .hidden{display:none!important}.mb-2{margin-bottom:16px}.mt-2{margin-top:12px}.center{text-align:center}
 .site-header{flex:none;display:flex;justify-content:space-between;align-items:center;padding:14px clamp(20px,5vw,56px);border-bottom:1px solid var(--line)}
 .brand-btn{display:flex;color:var(--ink)}.logo{width:116px;height:12px}
-.pill-nav{font-size:14px;text-decoration:none;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:6px 16px}.pill-nav:hover{color:var(--acid);border-color:var(--acid)}
 main{flex:1;min-height:0;display:flex}
 .vault-wrapper{flex:1;min-height:0;overflow:hidden;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:clamp(32px,7vw,110px);padding:20px}
 .insecure-banner{flex-basis:100%;max-width:640px;border:1px solid var(--warn);color:var(--warn);border-radius:14px;padding:14px 18px;font-size:14px}
@@ -123,7 +122,6 @@ main{flex:1;min-height:0;display:flex}
 body{font-family:-apple-system,BlinkMacSystemFont,Geist,system-ui,sans-serif;background:#000}
 :root{--card:#000;--field:#1c1f19}
 .site-header{padding:calc(env(safe-area-inset-top) + 10px) 20px 8px;border:0}
-.pill-nav{border:0;color:var(--acid);padding:6px 0;font-size:16px}
 .vault-wrapper{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:8px 18px calc(env(safe-area-inset-bottom) + 16px);overflow:hidden}
 .vault-wrapper:has(#panel-home:not(.hidden)){padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .vault-card{width:100%;max-width:460px;max-height:100%;overflow-y:auto;scrollbar-width:none;border:0;border-radius:0;padding:8px 0;margin:auto 0;text-align:center}

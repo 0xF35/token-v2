@@ -42,7 +42,7 @@ const state = {
   clipboardPendingClear: false,
   clipboardClearing: false,
   idleTimer: null,
-  idleSecondsLeft: 300
+  idleDeadline: 0
 };
 
 const $ = (id) => document.getElementById(id);
@@ -266,23 +266,26 @@ function renderVaultInspector(vault) {
 function resetIdleTimer() {
   clearInterval(state.idleTimer);
   if (!state.unlocked) return;
-  state.idleSecondsLeft = 300;
+  state.idleDeadline = Date.now() + 300 * 1000;
   updateIdleBadge();
-  state.idleTimer = setInterval(() => {
-    state.idleSecondsLeft--;
-    updateIdleBadge();
-    if (state.idleSecondsLeft <= 0) {
-      lockVaultNow('Auto-locked after 5 min inactivity');
-    }
-  }, 1000);
+  state.idleTimer = setInterval(updateIdleBadge, 250);
 }
 
 function updateIdleBadge() {
+  if (!state.unlocked || !state.idleDeadline) return;
+  const remMs = state.idleDeadline - Date.now();
+  const rem = Math.max(0, Math.ceil(remMs / 1000));
   const el = $('idle-lock-badge');
-  if (!el) return;
-  const m = String(Math.floor(state.idleSecondsLeft / 60)).padStart(2, '0');
-  const s = String(state.idleSecondsLeft % 60).padStart(2, '0');
-  el.textContent = `${m}:${s}`;
+  if (el) {
+    const m = String(Math.floor(rem / 60)).padStart(2, '0');
+    const s = String(rem % 60).padStart(2, '0');
+    el.textContent = `${m}:${s}`;
+  }
+  if (remMs <= 0) {
+    clearInterval(state.idleTimer);
+    state.idleTimer = null;
+    lockVaultNow('Auto-locked after 5 min inactivity');
+  }
 }
 
 function lockVaultNow(msg = 'Vault locked') {
@@ -906,9 +909,15 @@ function init() {
   $('confirm-wipe-btn')?.addEventListener('click', confirmWipeVault);
   $('toast')?.addEventListener('click', dismissToast);
 
-  window.addEventListener('focus', flushPendingClipboardClear);
+  window.addEventListener('focus', () => {
+    updateIdleBadge();
+    flushPendingClipboardClear();
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') flushPendingClipboardClear();
+    if (document.visibilityState === 'visible') {
+      updateIdleBadge();
+      flushPendingClipboardClear();
+    }
   });
   document.addEventListener('pointerdown', flushPendingClipboardClear, true);
   document.addEventListener('keydown', flushPendingClipboardClear, true);

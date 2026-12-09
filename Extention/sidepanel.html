@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Token v2 Side Panel</title>
+  <link rel="stylesheet" href="./styles/extension.css" />
+  <script type="module" src="./scripts/ext-app.js"></script>
+</head>
+<body data-surface="sidepanel">
+  <header class="ext-header">
+    <div class="brand">
+      <img class="brand-mark" src="./icons/icon.svg" alt="" width="20" height="20" />
+      <svg class="logo" viewBox="0 0 343.5 35.5" aria-label="Token v2">
+        <path fill="currentColor" d="M25,12.3H0V.5H65.6V12.3h-25V35H25Z" />
+        <path fill="currentColor" d="M120.9,0a17.1,17.1,0,0,1,6.7,1.4,19.6,19.6,0,0,1,5.5,3.9,17,17,0,0,1,3.7,5.7,17.2,17.2,0,0,1,1.4,6.8,18,18,0,0,1-1.4,6.8,17.6,17.6,0,0,1-3.7,5.6,16.3,16.3,0,0,1-5.5,3.9,15.5,15.5,0,0,1-6.7,1.4H84.8a15.5,15.5,0,0,1-6.7-1.4,16.3,16.3,0,0,1-5.5-3.9,19.5,19.5,0,0,1-3.7-5.6,17.9,17.9,0,0,1-1.3-6.8A17.2,17.2,0,0,1,68.9,11a18.7,18.7,0,0,1,3.7-5.7,19.6,19.6,0,0,1,5.5-3.9A17.1,17.1,0,0,1,84.8,0Zm-3.2,12.8H88.1a4.9,4.9,0,0,0-3.6,1.5,4.8,4.8,0,0,0-1.4,3.5,5,5,0,0,0,1.4,3.5,5.2,5.2,0,0,0,3.6,1.4h29.6a4.8,4.8,0,0,0,4.9-4.9,4.8,4.8,0,0,0-1.4-3.5A4.7,4.7,0,0,0,117.7,12.8Z" />
+        <path fill="currentColor" d="M141.1.5h15.6V19.4L184.2.5h22.6L181.7,17.8,206.8,35H184.2l-13.8-9.4L156.7,35H141.1Z" />
+        <path fill="currentColor" d="M209.7.5h64.2V9.4H225.3v3.9h48.6v8.9H225.3v4h48.6V35H209.7Z" />
+        <path fill="currentColor" d="M277.8.5h15.6l34.5,19.7V.5h15.6V35H327.9L293.4,15.3V35H277.8Z" />
+      </svg>
+    </div>
+    <div class="header-actions">
+      <span class="pill-btn">Side Panel</span>
+    </div>
+  </header>
+
+  <main class="ext-main">
+    <input type="file" id="import-file-input" accept=".json,.tok2,.tok2.json" class="hidden" />
+
+    <section class="vault-card hidden" id="panel-create">
+      <ol class="stepper-bar" aria-label="Setup"><li class="step-dot active">Identity</li><li class="step-dot">Protect</li><li class="step-dot">Passwords</li></ol>
+      <div class="vault-head"><h1 class="vault-title">Create your identity</h1><p class="vault-sub">Same three details on any device reproduce identical passwords.</p></div>
+      <form id="create-form" autocomplete="off">
+        <div class="name-grid">
+          <div class="field-group"><label class="field-label" for="first-name">First name</label><input class="input-control" type="text" id="first-name" placeholder="ada" autocapitalize="off" spellcheck="false" required /></div>
+          <div class="field-group"><label class="field-label" for="last-name">Last name</label><input class="input-control" type="text" id="last-name" placeholder="lovelace" autocapitalize="off" spellcheck="false" required /></div>
+        </div>
+        <div class="field-group">
+          <div class="field-label-row"><label class="field-label" for="secret">Personal secret</label><span class="field-hint" id="secret-strength-label"></span></div>
+          <div class="input-wrap"><input class="input-control has-icon" type="password" id="secret" placeholder="Long secret passphrase" autocapitalize="off" spellcheck="false" required /><button class="icon-btn" type="button" data-toggle-target="secret" aria-label="Show or hide"></button></div>
+          <div class="strength-track"><div class="strength-fill" id="secret-strength-fill"></div></div>
+        </div>
+        <p class="callout">Names normalize to lowercase with no spaces. Zero passwords saved.</p>
+        <button class="btn btn-primary btn-full" type="submit">Continue</button>
+      </form>
+      <div class="vault-footer-bar"><button class="text-btn" id="trigger-import-create" type="button">Import .tok2 backup</button></div>
+    </section>
+
+    <section class="vault-card hidden center" id="panel-progress" aria-live="polite">
+      <div class="orb" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h2 class="progress-pct" id="progress-pct">0%</h2>
+      <p class="vault-sub" id="progress-stage">Working...</p>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <p class="fine">64 MiB Argon2id + ML-KEM-1024 running locally</p>
+    </section>
+
+    <section class="vault-card hidden" id="panel-protect">
+      <ol class="stepper-bar" aria-label="Setup"><li class="step-dot done">Identity</li><li class="step-dot active">Protect</li><li class="step-dot">Passwords</li></ol>
+      <div class="vault-head"><h1 class="vault-title">Lock locally</h1><p class="vault-sub">Wrap your 512-bit root with ML-KEM-1024 + AES-256-GCM.</p></div>
+      <div class="sigil-bar">
+        <div class="sigil-left"><div class="sigil-svg-box" id="protect-sigil-svg" aria-hidden="true"></div><div><div class="sigil-id" id="protect-sigil-id">ID #--------</div><div class="sigil-sub" id="protect-sigil-sub">Ready</div></div></div>
+        <button class="text-btn" id="protect-back-btn" type="button">Back</button>
+      </div>
+      <form id="protect-form" autocomplete="off">
+        <div class="field-group">
+          <div class="field-label-row"><label class="field-label" for="masterpassword">Master password</label><span class="field-hint" id="mp-strength-label"></span></div>
+          <div class="input-wrap"><input class="input-control has-icon" type="password" id="masterpassword" placeholder="Choose master password" autocapitalize="off" spellcheck="false" required /><button class="icon-btn" type="button" data-toggle-target="masterpassword" aria-label="Show or hide"></button></div>
+          <div class="strength-track"><div class="strength-fill" id="mp-strength-fill"></div></div>
+        </div>
+        <div class="field-group">
+          <div class="field-label-row"><label class="field-label" for="c-masterpassword">Confirm password</label><span class="field-hint" id="match-hint"></span></div>
+          <div class="input-wrap"><input class="input-control has-icon" type="password" id="c-masterpassword" placeholder="Repeat password" autocapitalize="off" spellcheck="false" required /><button class="icon-btn" type="button" data-toggle-target="c-masterpassword" aria-label="Show or hide"></button></div>
+        </div>
+        <p class="callout warn">3 wrong unlock attempts automatically erase this local vault.</p>
+        <button class="btn btn-primary btn-full" type="submit">Save and lock</button>
+      </form>
+    </section>
+
+    <section class="vault-card hidden center" id="panel-unlock">
+      <div class="lock-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+      <div class="vault-head"><h1 class="vault-title">Welcome back</h1><p class="vault-sub">Enter your master password to unlock.</p><span class="pill-tag" id="unlock-crc-badge">CRC Gate #--------</span></div>
+      <form id="unlock-form" autocomplete="off">
+        <div class="field-group">
+          <div class="field-label-row"><label class="field-label" for="unlock-master-password">Master password</label></div>
+          <div class="input-wrap"><input class="input-control has-icon" type="password" id="unlock-master-password" placeholder="Master password" autocapitalize="off" spellcheck="false" required /><button class="icon-btn" type="button" data-toggle-target="unlock-master-password" aria-label="Show or hide"></button></div>
+          <p class="attempts" id="unlock-attempts-hint">3 tries remaining before auto-wipe</p>
+        </div>
+        <button class="btn btn-primary btn-full" type="submit">Unlock</button>
+        <button class="btn btn-outline btn-full mt-2 hidden" id="passkey-unlock-btn" type="button">Unlock with Passkey</button>
+      </form>
+      <div class="vault-footer-bar"><button class="text-btn" id="trigger-import-unlock" type="button">Import .tok2</button><button class="text-btn danger" id="unlock-wipe-btn" type="button">Reset vault</button></div>
+    </section>
+
+    <section class="vault-card vault-home hidden" id="panel-home">
+      <div class="home-topbar">
+        <nav class="seg-tabs" aria-label="Sections">
+          <button class="seg-tab" id="tab-generate" type="button" aria-current="page">Passwords</button>
+          <button class="seg-tab" id="tab-settings" type="button">Settings</button>
+        </nav>
+        <div class="top-right">
+          <span class="timer" id="idle-lock-badge" title="Auto-lock countdown">--:--</span>
+          <button class="pill-btn" id="lock-vault-btn" type="button">Lock</button>
+        </div>
+      </div>
+
+      <div class="home-scroll">
+        <div id="home-passwords-view">
+          <div class="sigil-bar"><div class="sigil-left"><div class="sigil-svg-box" id="home-sigil-svg" aria-hidden="true"></div><div><div class="sigil-id" id="home-sigil-id">ID #--------</div><div class="sigil-sub" id="home-sigil-sub">CRC #--------</div></div></div></div>
+
+          <div class="http-banner hidden" id="http-warning-banner">
+            <span>Insecure HTTP page</span>
+            <button class="btn btn-sm btn-outline" id="fill-http-anyway-btn" type="button">Fill anyway</button>
+          </div>
+
+          <form id="home-form" autocomplete="off">
+            <div class="field-group">
+              <div class="field-label-row"><label class="field-label" for="platform">Website or app (root domain)</label><span class="field-hint" id="platform-normalized-hint">root domain</span></div>
+              <div class="input-wrap"><input class="input-control site-input has-icon" type="text" id="platform" placeholder="github.com" autocapitalize="off" spellcheck="false" /><button class="icon-btn hidden" type="button" id="clear-site" aria-label="Clear site">×</button></div>
+            </div>
+
+            <div class="mode-segmented" role="group" aria-label="Format">
+              <button class="mode-pill active" type="button" data-mode="full">Password</button>
+              <button class="mode-pill" type="button" data-mode="alnum">Alphanumeric</button>
+              <button class="mode-pill" type="button" data-mode="pin">PIN</button>
+            </div>
+
+            <div class="result-card" id="single-output-group">
+              <div class="field-label-row"><label class="field-label" for="result-password">Derived secret</label><span class="field-hint">20 chars</span></div>
+              <input class="result-input" type="password" id="result-password" readonly placeholder="Password appears here" />
+              <div class="result-actions">
+                <button class="icon-btn" type="button" id="toggle-result-mask" aria-label="Reveal password"></button>
+                <button class="copy-chip" type="button" id="copy-password-btn">Copy</button>
+                <button class="fill-chip" type="button" id="fill-password-btn">Fill Tab</button>
+              </div>
+            </div>
+
+            <div class="pin-dual-grid hidden" id="pin-outputs-group">
+              <div class="result-card">
+                <label class="field-label" for="result-pin4">4-digit PIN</label>
+                <input class="result-input" type="password" id="result-pin4" readonly placeholder="••••" />
+                <div class="result-actions"><button class="icon-btn" type="button" id="toggle-pin4-mask" aria-label="Reveal 4-digit PIN"></button><button class="copy-chip" type="button" id="copy-pin4-btn">Copy</button><button class="fill-chip" type="button" id="fill-pin4-btn">Fill</button></div>
+              </div>
+              <div class="result-card">
+                <label class="field-label" for="result-pin6">6-digit PIN</label>
+                <input class="result-input" type="password" id="result-pin6" readonly placeholder="••••••" />
+                <div class="result-actions"><button class="icon-btn" type="button" id="toggle-pin6-mask" aria-label="Reveal 6-digit PIN"></button><button class="copy-chip" type="button" id="copy-pin6-btn">Copy</button><button class="fill-chip" type="button" id="fill-pin6-btn">Fill</button></div>
+              </div>
+            </div>
+
+            <span class="pill-tag warning hidden" id="clipboard-clear-badge" role="status">Clipboard clears in 30s</span>
+          </form>
+        </div>
+
+        <div class="hidden" id="home-settings-view">
+          <h2 class="group-title">Autofill & Shortcuts</h2>
+          <div class="group">
+            <div class="row-wrap"><div class="row-text"><span class="row">Inline password field button</span><small>Active on password fields with format picker</small></div></div>
+            <div class="row-wrap"><div class="row-text"><span class="row">Auto-fill confirm fields</span><small>Fills both password boxes on sign-up forms</small></div><input class="switch" type="checkbox" id="confirm-fill-toggle" checked /></div>
+            <div class="row-wrap"><div class="row-text"><span class="row">Hotkeys: Alt+Shift+T / Alt+Shift+F</span><small>Open vault / Fill active tab immediately</small></div></div>
+          </div>
+
+          <h2 class="group-title">Backup</h2>
+          <div class="group">
+            <div class="row-wrap"><div class="row-text"><button class="row clickable" id="export-vault-btn" type="button">Export .tok2 backup</button><small>Sealed post-quantum envelope file</small></div></div>
+            <div class="row-wrap"><div class="row-text"><button class="row clickable" id="trigger-import-settings" type="button">Import .tok2 backup</button><small>Restore backup into extension</small></div></div>
+          </div>
+
+          <h2 class="group-title">Security</h2>
+          <div class="group">
+            <div class="row-wrap"><div class="row-text"><button class="row clickable" id="toggle-change-mp-btn" type="button">Change master password</button><small>Your site passwords stay identical</small></div></div>
+            <div class="sub-drawer hidden" id="change-mp-drawer">
+              <form id="change-mp-form" autocomplete="off">
+                <div class="field-group"><div class="field-label-row"><label class="field-label" for="new-masterpassword">New master password</label><span class="field-hint" id="new-mp-strength-label"></span></div><div class="input-wrap"><input class="input-control has-icon" type="password" id="new-masterpassword" placeholder="New password" required /><button class="icon-btn" type="button" data-toggle-target="new-masterpassword" aria-label="Show or hide"></button></div><div class="strength-track"><div class="strength-fill" id="new-mp-strength-fill"></div></div></div>
+                <div class="field-group"><label class="field-label" for="c-new-masterpassword">Confirm new password</label><div class="input-wrap"><input class="input-control has-icon" type="password" id="c-new-masterpassword" placeholder="Repeat password" required /><button class="icon-btn" type="button" data-toggle-target="c-new-masterpassword" aria-label="Show or hide"></button></div></div>
+                <button class="btn btn-primary btn-full btn-sm" type="submit">Update master password</button>
+              </form>
+            </div>
+            <div class="row-wrap"><div class="row-text"><button class="row clickable" id="passkey-toggle-btn" type="button">Enable Passkey Unlock</button><small>Hardware biometric unlock via dedicated vault tab</small></div></div>
+            <div class="row-wrap"><div class="row-text"><button class="row clickable" id="toggle-inspector-btn" type="button">Inspect stored data</button><small>Verify 0 stored passwords &amp; site names</small></div></div>
+            <div class="inspector-box hidden" id="vault-inspector-drawer"><pre id="vault-inspector-pre"></pre></div>
+            <div class="row-wrap"><div class="row-text"><button class="row clickable" id="benchmark-pq-btn" type="button">Run ML-KEM-1024 self-test</button><small>Verify post-quantum KEM encapsulation cycle</small></div></div>
+          </div>
+
+          <h2 class="group-title">Danger zone</h2>
+          <div class="group">
+            <div class="row-wrap"><div class="row-text"><button class="row clickable danger" id="home-wipe-btn" type="button">Reset vault</button><small>Erase sealed envelope from this extension</small></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="wipe-modal" role="dialog" aria-modal="true" aria-labelledby="wipe-modal-title">
+    <div class="modal-box">
+      <h3 class="vault-title" id="wipe-modal-title">Reset extension vault?</h3>
+      <p class="modal-desc">Erases the sealed vault from Chrome storage. Recover anytime with your exact three identity inputs or a <code>.tok2</code> backup.</p>
+      <div class="modal-actions"><button class="btn btn-danger" id="confirm-wipe-btn" type="button">Reset vault</button><button class="btn btn-outline" id="cancel-wipe-btn" type="button">Cancel</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-span"></span></div>
+</body>
+</html>
