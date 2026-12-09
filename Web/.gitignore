@@ -3,3 +3,4 @@ Thumbs.db
 *.log
 node_modules/
 CHROME_EXTENSION_PLAN.md
+DESKTOP_APP_PLAN.md
