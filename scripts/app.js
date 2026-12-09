@@ -78,6 +78,13 @@ function setEyeIcon(btn, isOff) {
   btn.appendChild(svg);
 }
 
+function dismissToast() {
+  const toast = $('toast');
+  if (!toast) return;
+  clearTimeout(showToast._tid);
+  toast.classList.remove('show');
+}
+
 function showToast(message, type = 'info') {
   const toast = $('toast');
   const span = $('toast-span');
@@ -86,9 +93,10 @@ function showToast(message, type = 'info') {
   toast.classList.remove('error', 'success', 'show');
   if (type === 'error') toast.classList.add('error');
   if (type === 'success') toast.classList.add('success');
-  requestAnimationFrame(() => toast.classList.add('show'));
+  void toast.offsetWidth;
+  toast.classList.add('show');
   clearTimeout(showToast._tid);
-  showToast._tid = setTimeout(() => toast.classList.remove('show'), 2600);
+  showToast._tid = setTimeout(() => toast.classList.remove('show'), type === 'error' ? 3800 : 2400);
 }
 
 function wipeSessionToken() {
@@ -457,7 +465,7 @@ async function handleDerivePassword(showEmptyError = false) {
 async function copyFieldValue(inputId, btnId) {
   const input = $(inputId);
   const val = input?.value;
-  if (!val) return showToast('Enter a platform first', 'error');
+  if (!val) return showToast('Enter a site or app first', 'error');
   resetIdleTimer();
 
   try {
@@ -796,6 +804,7 @@ function init() {
   $('home-wipe-btn')?.addEventListener('click', openWipeModal);
   $('cancel-wipe-btn')?.addEventListener('click', closeWipeModal);
   $('confirm-wipe-btn')?.addEventListener('click', confirmWipeVault);
+  $('toast')?.addEventListener('click', dismissToast);
 
   window.addEventListener('beforeunload', wipeSessionToken);
   syncModeUI();

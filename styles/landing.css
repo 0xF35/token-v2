@@ -4,9 +4,9 @@ body{--bg:#050605;--ink:#eef5e6;--mute:#98a38f;--line:#c6ff0033;--panel:#c6ff000
 body[data-theme=acid]{--bg:#c6ff00;--ink:#050605;--mute:#26300a;--line:#05060540;--panel:#0506050f}
 :root{--v:#c6ff00;--x:clamp(22px,6vw,104px)}
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{font:400 17px/1.6 Geist,system-ui,sans-serif;color:var(--ink);background:var(--bg);transition:background-color .9s,color .9s;overflow-x:clip;-webkit-font-smoothing:antialiased}
-a,button,input{font:inherit;color:inherit}a{text-decoration:none}button{cursor:pointer}
+html{scroll-behavior:smooth;touch-action:manipulation}
+body{font:400 17px/1.6 Geist,system-ui,sans-serif;color:var(--ink);background:var(--bg);transition:background-color .9s,color .9s;overflow-x:clip;-webkit-font-smoothing:antialiased;touch-action:manipulation}
+a,button,input,label,summary{font:inherit;color:inherit;touch-action:manipulation}a{text-decoration:none}button{cursor:pointer;user-select:none;-webkit-user-select:none}
 :focus-visible{outline:2px solid var(--v);outline-offset:4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #gl{position:fixed;left:0;top:0;width:100%;height:100lvh;pointer-events:none}

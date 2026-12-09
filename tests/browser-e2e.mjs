@@ -243,8 +243,23 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     await client.send('Page.navigate', { url: `${baseUrl}/app/` });
     await waitFor(() => client.evalJS('document.readyState === "complete" && !!document.getElementById("create-form")'));
 
-    const mobileAppOverflow = await client.evalJS('document.documentElement.scrollWidth > window.innerWidth');
-    assert.equal(mobileAppOverflow, false, 'Mobile /app/ (375px) must not horizontally overflow');
+    const mobileAppLayout = await client.evalJS(`(() => {
+      const card = document.getElementById('panel-create').getBoundingClientRect();
+      const resultPh = document.getElementById('result-password').getAttribute('placeholder');
+      return {
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        overflowY: document.documentElement.scrollHeight > window.innerHeight,
+        cardLeft: card.left,
+        cardRightDiff: Math.abs((window.innerWidth - card.right) - card.left),
+        cardTop: card.top,
+        resultPh
+      };
+    })()`);
+    assert.equal(mobileAppLayout.overflowX, false, 'Mobile /app/ (375px) must not horizontally overflow');
+    assert.equal(mobileAppLayout.overflowY, false, 'Mobile /app/ must fit viewport with no page scrollbar');
+    assert.ok(mobileAppLayout.cardRightDiff < 3, `Mobile /app/ panel must be horizontally centered (diff=${mobileAppLayout.cardRightDiff})`);
+    assert.ok(mobileAppLayout.cardTop > 60, `Mobile /app/ panel must be vertically centered inside wrapper (top=${mobileAppLayout.cardTop})`);
+    assert.notEqual(mobileAppLayout.resultPh, 'Name a site', 'Read-only result field placeholder must not confuse users as a site input');
 
     const insecureHidden = await client.evalJS('document.getElementById("insecure-context-banner").classList.contains("hidden")');
     assert.equal(insecureHidden, true, '127.0.0.1 is a secure context so HTTPS warning must stay hidden');
