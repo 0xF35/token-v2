@@ -235,10 +235,15 @@ test('HTML DOM IDs, CSP purity, static assets, Service Worker, _headers, and JS 
   assert.ok(!appHtml.includes(' style="'), 'app/index.html must not contain inline style attributes under strict CSP');
 
   const appSrc = fs.readFileSync('scripts/app.js', 'utf8');
+  const uiSrc = fs.readFileSync('scripts/ui.js', 'utf8');
   assert.ok(!appSrc.includes('innerHTML'), 'scripts/app.js must not use innerHTML DOM sinks');
-  const appMatches = [...appSrc.matchAll(/(?:\$\(|getElementById\()'([^']+)'/g)].map((m) => m[1]);
+  assert.ok(!uiSrc.includes('innerHTML'), 'scripts/ui.js must not use innerHTML DOM sinks');
+  const appMatches = [
+    ...appSrc.matchAll(/(?:\$\(|getElementById\()'([^']+)'/g),
+    ...uiSrc.matchAll(/\$\('([^']+)'\)/g)
+  ].map((m) => m[1]);
   for (const id of new Set(appMatches)) {
-    assert.ok(appHtml.includes(`id="${id}"`), `scripts/app.js references missing DOM id="${id}"`);
+    assert.ok(appHtml.includes(`id="${id}"`), `scripts/app.js or ui.js references missing DOM id="${id}"`);
   }
 
   const landingSrc = fs.readFileSync('scripts/landing.js', 'utf8');
@@ -269,8 +274,18 @@ test('HTML DOM IDs, CSP purity, static assets, Service Worker, _headers, and JS 
     'static/favicon-32x32.png',
     'static/favicon-16x16.png',
     'static/favicon.ico',
+    'static/icon.ico',
     'static/icon.svg',
     'static/icon-full.svg',
+    'static/mark.svg',
+    'static/maskable-192x192.png',
+    'static/maskable-512x512.png',
+    'static/ico-no-vault.svg',
+    'static/ico-quantum.svg',
+    'static/ico-memory.svg',
+    'static/ico-wipe.svg',
+    'static/ico-offline.svg',
+    'static/ico-recover.svg',
     'static/sm.svg',
     'static/md.svg',
     'static/xl.svg',
@@ -290,6 +305,7 @@ test('HTML DOM IDs, CSP purity, static assets, Service Worker, _headers, and JS 
     'sw.js',
     'scripts/landing.js',
     'scripts/app.js',
+    'scripts/ui.js',
     'scripts/vault-client.js',
     'scripts/passkey.js',
     'scripts/crypto/worker.js',

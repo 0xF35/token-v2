@@ -1,4 +1,4 @@
-const CACHE_NAME = 'token-v2-offline-v16';
+const CACHE_NAME = 'token-v2-offline-v17';
 
 const PRECACHE_ASSETS = [
   '/',
@@ -9,6 +9,7 @@ const PRECACHE_ASSETS = [
   '/styles/style.css',
   '/scripts/landing.js',
   '/scripts/app.js',
+  '/scripts/ui.js',
   '/scripts/vault-client.js',
   '/scripts/passkey.js',
   '/scripts/crypto/keccak.js',
@@ -27,7 +28,16 @@ const PRECACHE_ASSETS = [
   '/static/apple-touch-icon.png',
   '/static/android-chrome-192x192.png',
   '/static/android-chrome-512x512.png',
-  '/static/site.webmanifest'
+  '/static/site.webmanifest',
+  '/static/mark.svg',
+  '/static/maskable-192x192.png',
+  '/static/maskable-512x512.png',
+  '/static/ico-no-vault.svg',
+  '/static/ico-quantum.svg',
+  '/static/ico-memory.svg',
+  '/static/ico-wipe.svg',
+  '/static/ico-offline.svg',
+  '/static/ico-recover.svg'
 ];
 
 self.addEventListener('install', (event) => {

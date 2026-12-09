@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://token-v2.0xf35.in/"><strong>Live Site</strong></a> •
-  <a href="https://token-v2.0xf35.in/app/"><strong>Launch Vault (/app)</strong></a> •
-  <a href="https://token-v2.0xf35.in/llms.txt"><strong>llms.txt</strong></a> •
+  <a href="https://token.0xf35.in/"><strong>Live Site</strong></a> •
+  <a href="https://token.0xf35.in/app/"><strong>Launch Vault (/app)</strong></a> •
+  <a href="https://token.0xf35.in/llms.txt"><strong>llms.txt</strong></a> •
   <a href="https://github.com/0xF35/token-v1"><strong>Token v1 (Legacy)</strong></a>
 </p>
 

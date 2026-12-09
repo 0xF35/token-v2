@@ -174,7 +174,7 @@ function place(i) {
   // Narrower desktop and tablet widths: keep the object clear of the text column.
   if (!narrow && W < 1200) { off = [0.47, 0]; scale = flat ? 0.4 : scale * (shape === "dust" ? 0.7 : 0.85); }
   if (narrow && (c.id === "try" || c.id === "identity")) { off = [0, 0.56]; if (!flat) scale *= 0.72; }
-  if (shape === "logo") { off = [0, narrow ? 0.3 : 0.34]; scale = narrow ? 0.86 : 0.66; }
+  if (shape === "logo") { off = [0, narrow ? 0.56 : 0.48]; scale = narrow ? 0.86 : 0.68; }
   return { flat: flat || (shape === "rings" && !!identity()), off, scale };
 }
 const THEMES = {

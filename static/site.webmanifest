@@ -1,24 +1,54 @@
 {
   "id": "/app/",
-  "name": "Token v2 — Zero-Database Password Manager",
+  "name": "Token v2 \u2014 Zero-Database Password Manager",
   "short_name": "Token v2",
   "description": "Zero-database, post-quantum deterministic password manager using NIST FIPS 203 ML-KEM-1024 and Argon2id.",
   "start_url": "/app/",
   "scope": "/",
-  "categories": ["security", "utilities", "productivity"],
+  "categories": [
+    "security",
+    "utilities",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "./android-chrome-192x192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./android-chrome-512x512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "theme_color": "#050605",
   "background_color": "#050605",
-  "display": "standalone"
+  "display": "standalone",
+  "shortcuts": [
+    {
+      "name": "Generate a password",
+      "url": "/app/",
+      "icons": [
+        {
+          "src": "./android-chrome-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
 }

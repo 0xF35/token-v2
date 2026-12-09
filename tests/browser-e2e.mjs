@@ -219,17 +219,25 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     const mobileLanding = await client.evalJS(`(() => {
       const blocks = Array.from(document.querySelectorAll('.sheet .block'));
       const stuckInvisible = blocks.filter(el => getComputedStyle(el).opacity === '0').length;
+      const endEl = document.getElementById('end');
+      const endContent = endEl.querySelector('div');
       return {
         overflow: document.documentElement.scrollWidth > window.innerWidth,
         stuckInvisible,
         hasGl: !!document.getElementById('gl'),
-        hasMobileAppShell: !!document.getElementById('m-app')
+        hasMobileAppShell: !!document.getElementById('m-app'),
+        finaleBg: getComputedStyle(endEl).backgroundColor,
+        finaleContentTop: endContent.getBoundingClientRect().top,
+        bodyTheme: document.body.dataset.theme
       };
     })()`);
     assert.equal(mobileLanding.overflow, false, 'Mobile landing (375px) must not horizontally overflow');
     assert.equal(mobileLanding.stuckInvisible, 0, 'No landing sections may remain invisible on mobile');
     assert.equal(mobileLanding.hasGl, true, 'Responsive WebGL canvas must stay present on mobile');
     assert.equal(mobileLanding.hasMobileAppShell, false, 'Separate #m-app mobile shell must be removed');
+    assert.equal(mobileLanding.finaleBg, 'rgba(0, 0, 0, 0)', 'Footer section (#end) must stay transparent so #gl particle logo stays visible');
+    assert.equal(mobileLanding.bodyTheme, 'acid', 'Body must switch to acid theme at footer');
+    assert.ok(mobileLanding.finaleContentTop >= 180, `Footer headline must leave top room for TOKEN particles (got top=${mobileLanding.finaleContentTop})`);
 
     // 3. Navigate to /app/ on Mobile (375x812)
     await client.send('Page.navigate', { url: `${baseUrl}/app/` });

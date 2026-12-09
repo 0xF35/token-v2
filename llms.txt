@@ -3,10 +3,10 @@
 > A zero-database, post-quantum, deterministic password manager built by Dhruval Parmar. Every site password and PIN is derived deterministically on-device with zero password database, zero cloud servers, and zero network requests after page load.
 
 ## Overview
-- Website: https://token-v2.0xf35.in/
-- Web App (PWA): https://token-v2.0xf35.in/app/
+- Website: https://token.0xf35.in/
+- Web App (PWA): https://token.0xf35.in/app/
 - Source Code (MIT): https://github.com/0xF35/token-v2
-- Full Technical Specification: https://token-v2.0xf35.in/llms-full.txt
+- Full Technical Specification: https://token.0xf35.in/llms-full.txt
 
 ## Key Capabilities
 - **Zero-Database Architecture**: Stores zero website names and zero passwords locally or in the cloud.
@@ -16,5 +16,5 @@
 - **Zero-Trust Hygiene**: Optional WebAuthn PRF biometric unlock, encrypted `.tok2` portable backup export, 5-minute idle auto-lock, 30-second clipboard clear, and full offline PWA support.
 
 ## Core Pages
-- [Landing & Interactive Walkthrough](https://token-v2.0xf35.in/): Visual overview, interactive 3D WebGL walkthrough, live simulation, specifications, and FAQ.
-- [Vault App](https://token-v2.0xf35.in/app/): Client-side Web Worker + pure-JS fallback key derivation, master password sealing, password/PIN derivation, and `.tok2` backup import/export.
+- [Landing & Interactive Walkthrough](https://token.0xf35.in/): Visual overview, interactive 3D WebGL walkthrough, live simulation, specifications, and FAQ.
+- [Vault App](https://token.0xf35.in/app/): Client-side Web Worker + pure-JS fallback key derivation, master password sealing, password/PIN derivation, and `.tok2` backup import/export.

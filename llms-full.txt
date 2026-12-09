@@ -1,6 +1,6 @@
 # Token v2 — Full Technical & Cryptographic Reference
 
-Token v2 is a zero-dependency, client-side, post-quantum deterministic password manager hosted at https://token-v2.0xf35.in/ and open-sourced under the MIT License at https://github.com/0xF35/token-v2.
+Token v2 is a zero-dependency, client-side, post-quantum deterministic password manager hosted at https://token.0xf35.in/ and open-sourced under the MIT License at https://github.com/0xF35/token-v2.
 
 ## How Token v2 Differs from Traditional Vaults
 Traditional password managers (Bitwarden, 1Password, LastPass, KeePass) store an encrypted list of every website and login inside one vault database. If the vault is breached or lost without a backup, all credentials are exposed or unrecoverable.

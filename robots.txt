@@ -47,4 +47,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://token-v2.0xf35.in/sitemap.xml
+Sitemap: https://token.0xf35.in/sitemap.xml
