@@ -50,7 +50,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   touch-action: manipulation;
   background: var(--bg);
 }
@@ -59,9 +58,12 @@ body {
   font: 400 15.5px/1.6 var(--sans);
   color: var(--ink);
   background: var(--bg);
-  overflow-x: clip;
   touch-action: manipulation;
   -webkit-font-smoothing: antialiased;
+}
+
+main {
+  overflow-x: clip;
 }
 
 a, button, input, label, summary {
@@ -85,14 +87,12 @@ code { font-family: var(--mono); font-size: 0.9em; color: var(--brass); }
   padding: 0 clamp(20px, 4vw, 48px);
 }
 
-/* Sticky Topbar */
+/* Sticky Topbar (opaque solid obsidian for zero backdrop-blur compositor stutter during wheel scroll) */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(8, 9, 12, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--bg);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -178,7 +178,7 @@ code { font-family: var(--mono); font-size: 0.9em; color: var(--brass); }
 
 /* Hero Section */
 .hero {
-  min-height: calc(100dvh - 58px);
+  min-height: calc(100svh - 58px);
   display: flex;
   align-items: center;
   scroll-margin-top: 58px;
@@ -419,7 +419,7 @@ code { font-family: var(--mono); font-size: 0.9em; color: var(--brass); }
 
 /* Section Polarities (Dark / Slate / Architectural Warm Stone) */
 .section {
-  min-height: calc(100dvh - 58px);
+  min-height: calc(100svh - 58px);
   display: flex;
   align-items: center;
   scroll-margin-top: 58px;
@@ -927,6 +927,5 @@ code { font-family: var(--mono); font-size: 0.9em; color: var(--brass); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
