@@ -856,7 +856,7 @@ function init() {
       const isPin = state.pwMode === 'pin';
       $('single-output-group')?.classList.toggle('hidden', isPin);
       $('pin-outputs-group')?.classList.toggle('hidden', !isPin);
-      handleDerivePassword(false, { touchTimer: true });
+      handleDerivePassword(false, { touchTimer: false });
     });
   });
 

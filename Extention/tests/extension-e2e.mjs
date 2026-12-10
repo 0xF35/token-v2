@@ -298,9 +298,17 @@ test('Chrome MV3 Extension E2E: Create, Seal, Cross-Platform Parity, ActiveTab A
     const extPw = await client.evalJS('document.getElementById("result-password").value');
     assert.equal(extPw, expectedLocalPw, 'Extension must derive byte-for-byte identical password to Web engine');
 
-    // Record lockDeadline BEFORE opening popup.html and assert popup reopen preserves deadline & counts down accurately
+    // Record lockDeadline BEFORE switching modes & opening popup.html and assert countdown never resets
     const deadlineBeforePopup = await client.evalJS('chrome.storage.session.get("lockDeadline").then(x => x.lockDeadline)');
     await new Promise((r) => setTimeout(r, 1500));
+    await client.evalJS('document.querySelector(\'.mode-pill[data-mode="alnum"]\').click()');
+    await waitFor(async () => (await client.evalJS('document.getElementById("result-password").value.length')) === 20);
+    await client.evalJS('document.querySelector(\'.mode-pill[data-mode="pin"]\').click()');
+    await waitFor(async () => (await client.evalJS('document.getElementById("result-pin4").value.length')) === 4);
+    await client.evalJS('document.querySelector(\'.mode-pill[data-mode="full"]\').click()');
+    await waitFor(async () => (await client.evalJS('document.getElementById("result-password").value')) === expectedLocalPw);
+    const deadlineAfterModeSwitch = await client.evalJS('chrome.storage.session.get("lockDeadline").then(x => x.lockDeadline)');
+    assert.equal(deadlineAfterModeSwitch, deadlineBeforePopup, 'Switching Password -> Alnum -> PIN must NEVER reset lockDeadline');
 
     const popRes = await client.send('Target.createTarget', { url: `chrome-extension://${extId}/popup.html` });
     const afterTargets = await fetch(`http://127.0.0.1:${port}/json/list`).then((r) => r.json());

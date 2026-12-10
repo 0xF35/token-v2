@@ -425,9 +425,9 @@ async function handleUnlockVault(e) {
   }
 }
 
-async function handleDerivePassword(showEmptyError = false) {
+async function handleDerivePassword(showEmptyError = false, { touchTimer = true } = {}) {
   if (!state.unlocked) return;
-  resetIdleTimer();
+  if (touchTimer) resetIdleTimer();
   const seq = ++state.deriveSeq;
   const rawPlatform = $('platform')?.value || '';
   const platform = rawPlatform.replace(/\s+/g, '').toLowerCase();
@@ -759,7 +759,7 @@ function updateStrengthUI(inputId, fillId, labelId) {
   }
 }
 
-function syncModeUI() {
+function syncModeUI(touchTimer = false) {
   document.querySelectorAll('.mode-pill').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.mode === state.pwMode);
   });
@@ -767,7 +767,7 @@ function syncModeUI() {
   const isPin = state.pwMode === 'pin';
   $('single-output-group')?.classList.toggle('hidden', isPin);
   $('pin-outputs-group')?.classList.toggle('hidden', !isPin);
-  handleDerivePassword(false);
+  handleDerivePassword(false, { touchTimer });
 }
 
 function wireMaskButton(btnId, inputId, stateKey) {
@@ -872,7 +872,7 @@ function init() {
   document.querySelectorAll('.mode-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.pwMode = btn.dataset.mode;
-      syncModeUI();
+      syncModeUI(false);
     });
   });
 

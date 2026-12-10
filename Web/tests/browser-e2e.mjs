@@ -338,6 +338,18 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     assert.equal(urlPw.length, 20);
     assert.equal(normHint, 'Using: github.com');
 
+    // Switching Password -> Alnum -> PIN must NOT reset the 5:00 idle timer back to 05:00
+    await new Promise((r) => setTimeout(r, 1200));
+    const badgeBeforeSwitch = await client.evalJS('document.getElementById("idle-lock-badge").textContent');
+    await client.evalJS('document.querySelector(\'.mode-pill[data-mode="alnum"]\').click()');
+    await waitFor(() => client.evalJS('document.getElementById("result-password").value.length === 20'));
+    await client.evalJS('document.querySelector(\'.mode-pill[data-mode="pin"]\').click()');
+    await waitFor(() => client.evalJS('document.getElementById("result-pin4").value.length === 4'));
+    await client.evalJS('document.querySelector(\'.mode-pill[data-mode="full"]\').click()');
+    await waitFor(() => client.evalJS('document.getElementById("result-password").value.length === 20'));
+    const badgeAfterSwitch = await client.evalJS('document.getElementById("idle-lock-badge").textContent');
+    assert.notEqual(badgeAfterSwitch, '05:00', `Mode switching must not reset countdown (was ${badgeBeforeSwitch}, got ${badgeAfterSwitch})`);
+
     await client.send('Browser.grantPermissions', {
       origin: baseUrl,
       permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']

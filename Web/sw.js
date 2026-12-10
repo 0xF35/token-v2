@@ -1,4 +1,4 @@
-const CACHE_NAME = 'token-v2-offline-v37';
+const CACHE_NAME = 'token-v2-offline-v38';
 
 const PRECACHE_ASSETS = [
   '/',
