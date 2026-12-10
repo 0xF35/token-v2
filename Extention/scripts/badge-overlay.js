@@ -51,15 +51,16 @@
   function createSvgMark() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 120 38');
-    svg.setAttribute('width', '16');
-    svg.setAttribute('height', '6');
+    svg.setAttribute('viewBox', '0 0 32 32');
+    svg.setAttribute('width', '22');
+    svg.setAttribute('height', '22');
+    svg.setAttribute('aria-hidden', 'true');
     const tk = document.createElementNS(ns, 'path');
     tk.setAttribute('fill', '#ECEAE4');
-    tk.setAttribute('d', 'M0 0 H66 V15.6 L94 0 H120 L89 18.8 H66 V37.5 H50.4 V12.5 H39.8 V37.5 H24.2 V12.5 H0 Z');
+    tk.setAttribute('d', 'M4 12 H17 V15 L23 12 H28 L22 16 H17 V20 H14 V15 H12 V20 H9 V15 H4 Z');
     const accent = document.createElementNS(ns, 'path');
     accent.setAttribute('fill', '#C8A96E');
-    accent.setAttribute('d', 'M71 21.3 H91.8 L120 37.5 H95.6 Z');
+    accent.setAttribute('d', 'M18 16.5 H22.5 L28 20 H23 Z');
     svg.appendChild(tk);
     svg.appendChild(accent);
     return svg;
