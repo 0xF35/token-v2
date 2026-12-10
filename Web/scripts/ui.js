@@ -33,13 +33,10 @@ const watcher = new MutationObserver(() => {
 });
 for (const id of ['panel-unlock', 'panel-create']) watcher.observe($(id), { attributes: true, attributeFilter: ['class'] });
 
-// Site field: examples and one-tap clear.
+// Site field: one-tap clear.
 const refresh = () => site.dispatchEvent(new Event('input'));
 site.addEventListener('input', () => $('clear-site').classList.toggle('hidden', !site.value));
 $('clear-site').addEventListener('click', () => { site.value = ''; refresh(); site.focus(); });
-for (const chip of document.querySelectorAll('[data-site]')) {
-  chip.addEventListener('click', () => { site.value = chip.dataset.site; refresh(); });
-}
 
 // Enter copies the visible result.
 $('home-form').addEventListener('submit', () => {

@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#050605">
+<meta name="theme-color" content="#0A0B0D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self';">
-<title>Token v2 — Zero-Database Post-Quantum Password Manager</title>
+<title>Token v2 — Zero-Database Post-Quantum Password Engine</title>
 <meta name="author" content="Dhruval Parmar">
 <meta name="creator" content="Dhruval Parmar">
 <meta name="application-name" content="Token v2">
-<meta name="description" content="Zero-database, post-quantum deterministic password manager. Derive unique 20-character passwords and 4/6-digit PINs locally with ML-KEM-1024 and Argon2id.">
+<meta name="description" content="Zero-database, post-quantum deterministic password engine. Derive unique 20-character passwords and 4/6-digit PINs locally with ML-KEM-1024 and 64 MiB Argon2id.">
 <meta name="keywords" content="zero-database password manager, stateless password manager, deterministic password generator, post-quantum password manager, ML-KEM-1024, Argon2id, offline password manager, client-side password generator, Token v2">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1">
@@ -19,17 +19,17 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:site_name" content="Token v2">
 <meta property="og:url" content="https://token.0xf35.in/">
-<meta property="og:title" content="Token v2 — Zero-Database Post-Quantum Password Manager">
-<meta property="og:description" content="One personal identity. Every site password and PIN derived locally with ML-KEM-1024 & Argon2id. Zero passwords stored.">
+<meta property="og:title" content="Token v2 — Zero-Database Post-Quantum Password Engine">
+<meta property="og:description" content="One personal identity. Every credential derived deterministically on-device with ML-KEM-1024 and 64 MiB Argon2id.">
 <meta property="og:image" content="https://token.0xf35.in/static/banner.jpg">
-<meta property="og:image:alt" content="Token v2 zero-database post-quantum password manager preview banner">
+<meta property="og:image:alt" content="Token v2 zero-database post-quantum password engine preview banner">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Token v2 — Zero-Database Post-Quantum Password Manager">
-<meta name="twitter:description" content="One personal identity. Every password derived locally on any device. Nothing stored on any server.">
+<meta name="twitter:title" content="Token v2 — Zero-Database Post-Quantum Password Engine">
+<meta name="twitter:description" content="One personal identity. Every password derived locally on any device. Zero servers, zero databases.">
 <meta name="twitter:image" content="https://token.0xf35.in/static/banner.jpg">
-<meta name="twitter:image:alt" content="Token v2 zero-database post-quantum password manager">
+<meta name="twitter:image:alt" content="Token v2 zero-database post-quantum password engine">
 <link rel="canonical" href="https://token.0xf35.in/">
 <link rel="sitemap" type="application/xml" title="Sitemap" href="https://token.0xf35.in/sitemap.xml">
 <link rel="alternate" type="text/plain" title="LLMs Technical Summary" href="https://token.0xf35.in/llms.txt">
@@ -50,7 +50,7 @@
       "@id": "https://token.0xf35.in/#website",
       "url": "https://token.0xf35.in/",
       "name": "Token v2",
-      "description": "Zero-database, post-quantum deterministic password manager.",
+      "description": "Zero-database, post-quantum deterministic password engine.",
       "inLanguage": "en",
       "author": {
         "@type": "Person",
@@ -62,7 +62,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://token.0xf35.in/#app",
       "name": "Token v2",
-      "alternateName": "Token v2 Zero-Database Password Manager",
+      "alternateName": "Token v2 Zero-Database Password Engine",
       "url": "https://token.0xf35.in/app/",
       "image": "https://token.0xf35.in/static/banner.jpg",
       "screenshot": "https://token.0xf35.in/static/banner.jpg",
@@ -96,37 +96,6 @@
       ]
     },
     {
-      "@type": "HowTo",
-      "name": "How to generate deterministic passwords with zero database using Token v2",
-      "description": "Create an offline post-quantum identity and derive identical passwords on any device without cloud storage.",
-      "step": [
-        {
-          "@type": "HowToStep",
-          "position": 1,
-          "name": "Enter three personal details",
-          "text": "Provide your first name, last name, and a personal secret to deterministically derive a 512-bit key and visual 5x5 identity icon."
-        },
-        {
-          "@type": "HowToStep",
-          "position": 2,
-          "name": "Lock locally with a master password",
-          "text": "Seal the derived key on your device using ML-KEM-1024, AES-256-GCM, and a 32-bit CRC check value."
-        },
-        {
-          "@type": "HowToStep",
-          "position": 3,
-          "name": "Name any site or app",
-          "text": "Enter a website domain to derive a deterministic 20-character password, alphanumeric password, or 4-digit and 6-digit PINs locally."
-        },
-        {
-          "@type": "HowToStep",
-          "position": 4,
-          "name": "Recover anywhere with zero cloud sync",
-          "text": "Re-enter the exact same three personal details in any browser to recover identical passwords without cloud servers."
-        }
-      ]
-    },
-    {
       "@type": "FAQPage",
       "mainEntity": [
         {
@@ -134,7 +103,7 @@
           "name": "What if I clear my browser data or switch phones?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nothing is lost. Open Token v2 on any device and enter exactly the same first name, last name and personal secret. You get the same passwords for every site."
+            "text": "Nothing is lost. Open Token v2 on any device and enter the exact same first name, last name, and personal secret to derive identical passwords for every site."
           }
         },
         {
@@ -142,7 +111,7 @@
           "name": "Why store a 32-bit CRC chunk?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "On unlock, your master password is first checked against a small 32-bit CRC chunk of an independent hash. Wrong passwords are rejected immediately, without storing your master password or your encryption key."
+            "text": "Your master password is checked against a 32-bit digest from an independent domain-separated SHA3-512 computation, rejecting wrong attempts immediately without leaking key material."
           }
         },
         {
@@ -150,15 +119,15 @@
           "name": "What if I forget my master password?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Choose Reset vault on the unlock screen, re-enter your three identity fields and pick a new master password. Your site passwords stay unchanged."
+            "text": "Reset the local vault on the unlock screen (or trigger 3 failed attempts to auto-erase), re-enter your three identity details, and set a new master password. Derived passwords remain unchanged."
           }
         },
         {
           "@type": "Question",
-          "name": "How is v2 better than v1?",
+          "name": "How is v2 engineered beyond v1?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It replaces v1's 55,000 ms main-thread UI freeze with a non-blocking Web Worker running 64 MiB Argon2id + ML-KEM-1024 in ~1,200 ms and generating site passwords in under 1 ms (~0.06 ms), fixes v1's key leak in the gatekeeper check, removes modulo bias, enforces a 3-try unlock auto-wipe, and adds idle lock and clipboard clearing."
+            "text": "v2 replaces v1's 55,000 ms main-thread freeze with an isolated Web Worker running 64 MiB Argon2id and ML-KEM-1024 in ~1,200 ms, generates site passwords in under 1 ms, eliminates gatekeeper key leakage and modulo bias, isolates unlocked keys via non-extractable WebCrypto wrapping, and enforces a 3-attempt vault wipe."
           }
         }
       ]
@@ -168,49 +137,351 @@
 </script>
 </head>
 <body>
-<div class="floor" aria-hidden="true"></div>
-<canvas id="gl" aria-hidden="true"></canvas>
-<div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i>
-<p class="hud-a"><span id="hud-name">Start</span><span id="hud-num">1 / 9</span></p>
-<p class="hud-b"><span>Passwords stored <b>0</b></span><span>Unlock <b>~1,200 ms</b></span><span>Derive <b>&lt; 1 ms</b></span></p></div>
-<header><a class="brand" href="#top" aria-label="Token v2 home"><svg viewBox="0 0 343.5 35.5" aria-hidden="true" fill="currentColor"><path d="M25,12.3H0V.5H65.6V12.3h-25V35H25Z"/><path d="M120.9,0a17.1,17.1,0,0,1,6.7,1.4,19.6,19.6,0,0,1,5.5,3.9,17,17,0,0,1,3.7,5.7,17.2,17.2,0,0,1,1.4,6.8,18,18,0,0,1-1.4,6.8,17.6,17.6,0,0,1-3.7,5.6,16.3,16.3,0,0,1-5.5,3.9,15.5,15.5,0,0,1-6.7,1.4H84.8a15.5,15.5,0,0,1-6.7-1.4,16.3,16.3,0,0,1-5.5-3.9,19.5,19.5,0,0,1-3.7-5.6,17.9,17.9,0,0,1-1.3-6.8A17.2,17.2,0,0,1,68.9,11a18.7,18.7,0,0,1,3.7-5.7,19.6,19.6,0,0,1,5.5-3.9A17.1,17.1,0,0,1,84.8,0Zm-3.2,12.8H88.1a4.9,4.9,0,0,0-3.6,1.5,4.8,4.8,0,0,0-1.4,3.5,5,5,0,0,0,1.4,3.5,5.2,5.2,0,0,0,3.6,1.4h29.6a4.8,4.8,0,0,0,4.9-4.9,4.8,4.8,0,0,0-1.4-3.5A4.7,4.7,0,0,0,117.7,12.8Z"/><path d="M141.1.5h15.6V19.4L184.2.5h22.6L181.7,17.8,206.8,35H184.2l-13.8-9.4L156.7,35H141.1Z"/><path d="M209.7.5h64.2V9.4H225.3v3.9h48.6v8.9H225.3v4h48.6V35H209.7Z"/><path d="M277.8.5h15.6l34.5,19.7V.5h15.6V35H327.9L293.4,15.3V35H277.8Z"/></svg></a><a class="pill" href="./app/">Open app</a></header>
-<nav id="rail" aria-label="Chapters"></nav>
-<main>
-<div id="story">
-<section class="ch" id="top" data-shape="sphere" data-name="Start"><b class="ghost" aria-hidden="true">ZERO</b><div><h1>Delete<br><em>the vault.</em></h1><p>The stateless password engine. Nothing is stored, nothing is synced. Every password is forged on your device the instant you call it.</p><div class="cta"><a class="solid" href="./app/">Forge your identity</a><a class="ghost-btn" href="#try">Watch one appear</a></div><p class="hint">Scroll to witness it. Drag to bend it.</p></div></section>
-<section class="ch" data-shape="cube" data-name="Vaults"><b class="ghost" aria-hidden="true">TROPHY</b><div><h2>Their vault is a trophy.</h2><p>Traditional managers put every login in one database and sync it to their servers. One file holds your whole digital life. Steal it, break one password, and every door swings open.</p></div></section>
-<section class="ch" data-shape="dust" data-name="No vault"><b class="ghost" aria-hidden="true">VOID</b><div><h2>So we vaporised it.</h2><p>No list of sites. No list of passwords. No account, cloud server, subscription or sync. Your browser keeps a sealed key and a 32-bit check value.</p></div></section>
-<section class="ch" id="identity" data-shape="rings" data-name="Identity"><b class="ghost" aria-hidden="true">MIND</b><div><h2>Your mind is the master key.</h2><p>Three memories ignite one 512-bit root. Type something made up and watch its 5×5 icon take shape, your check that you typed it right.</p>
-<div class="fields"><label>First name<input id="first" maxlength="30" autocomplete="off" placeholder="Ada"></label><label>Last name<input id="last" maxlength="30" autocomplete="off" placeholder="Lovelace"></label><label class="wide">Personal secret<input id="secret" maxlength="60" autocomplete="off" placeholder="something made up"></label></div>
-<p class="small">Simulation only. Don't enter your real secret here.</p></div></section>
-<section class="ch" data-shape="knot" data-name="Seal"><b class="ghost" aria-hidden="true">ARMOR</b><div><h2>Forged in post-quantum armor.</h2><p>ML-KEM-1024, AES-256-GCM and 64 MiB of Argon2id guard the root. The session locks after 5 idle minutes, and copied passwords leave the clipboard after 30 seconds.</p></div></section>
-<section class="ch" data-shape="text" data-name="Try it" id="try"><b class="ghost" aria-hidden="true">SUMMON</b><div><h2>Summon any password.</h2>
-<label for="site">Website or app</label><input id="site" value="github.com" maxlength="40" autocomplete="off" spellcheck="false">
-<div class="modes" role="group" aria-label="Format"><button type="button" data-mode="full" aria-pressed="true">Password</button><button type="button" data-mode="alnum" aria-pressed="false">Letters and numbers</button><button type="button" data-mode="pin" aria-pressed="false">PINs</button></div>
-<button type="button" class="solid hold" id="hold" aria-pressed="false">Hold to reveal</button>
-<output id="result" class="sr" aria-live="polite"></output>
-<p class="small">Simulation only, not the real Token v2 algorithm. Don't use these as passwords.</p></div></section>
-<section class="ch" data-shape="sphere" data-name="Recover"><b class="ghost" aria-hidden="true">RISE</b><div><h2>Burn the device. Rise again.</h2><p>Enter the same three details anywhere and every password comes back, identical. You can also export an encrypted backup file.</p></div></section>
-<section class="ch" data-shape="speed" data-name="Speed"><b class="ghost" aria-hidden="true">STRIKE</b><div><h2>Brutal to attackers. Instant to you.</h2><p>Token v1 froze your browser for ~55,000 ms. Token v2 crunches 64 MiB Argon2id + ML-KEM-1024 off-thread in ~1,200 ms on unlock, then derives any site password in &lt; 1 ms.</p><button type="button" class="solid hold" id="slow" aria-pressed="false">Hold to see v1</button></div></section>
-</div>
-<div class="ticker" aria-hidden="true"><div><span>NIST FIPS 203 ML-KEM-1024</span><span>AES-256-GCM</span><span>KMAC-256</span><span>SHAKE-256</span><span>0 passwords stored</span><span>0 network calls after load</span><span>Works offline</span><span>NIST FIPS 203 ML-KEM-1024</span><span>AES-256-GCM</span><span>KMAC-256</span><span>SHAKE-256</span><span>0 passwords stored</span><span>0 network calls after load</span><span>Works offline</span></div></div>
-<div class="sheet">
-<section class="block wide"><h2>The arsenal</h2><div class="bento"><article class="big"><img src="./static/ico-no-vault.svg" alt="" width="48" height="48"><h3>Nothing to loot</h3><p>No password database exists. No site list, no account, no server holding your life.</p></article><article class=""><img src="./static/ico-quantum.svg" alt="" width="48" height="48"><h3>Post-quantum seal</h3><p>NIST FIPS 203 ML-KEM-1024 wraps your root alongside AES-256-GCM.</p></article><article class=""><img src="./static/ico-memory.svg" alt="" width="48" height="48"><h3>64 MiB per guess</h3><p>Argon2id makes every attempt at your master password cost real memory and time.</p></article><article class=""><img src="./static/ico-wipe.svg" alt="" width="48" height="48"><h3>Three strikes</h3><p>Three wrong tries in the app erase the local vault.</p></article><article class=""><img src="./static/ico-offline.svg" alt="" width="48" height="48"><h3>Goes dark, still works</h3><p>After the first load it runs offline with no outside network calls.</p></article><article class="big"><img src="./static/ico-recover.svg" alt="" width="48" height="48"><h3>Rise from nothing</h3><p>The same three details rebuild every password on any device.</p></article></div></section>
-<section class="block wide"><h2>Old world. New law.</h2><div class="versus" role="table" aria-label="Comparison"><div role="row" class="vh"><span role="columnheader"></span><span role="columnheader">Cloud vault</span><span role="columnheader">Token v2</span></div><div role="row"><b role="rowheader">Your passwords</b><span role="cell">Stored, encrypted</span><span role="cell">Never stored</span></div><div role="row"><b role="rowheader">Your site list</b><span role="cell">Usually synced</span><span role="cell">Never stored</span></div><div role="row"><b role="rowheader">Account</b><span role="cell">Required</span><span role="cell">None</span></div><div role="row"><b role="rowheader">New device</b><span role="cell">Sign in and sync</span><span role="cell">Type three details</span></div><div role="row"><b role="rowheader">If you forget everything</b><span role="cell">Often a recovery option</span><span role="cell">No recovery, by design</span></div></div></section>
-<section class="block"><h2>Under the hood</h2><dl>
-<div><dt>Post-quantum protection</dt><dd>NIST FIPS 203 ML-KEM-1024, with AES-256-GCM and KMAC-256</dd></div>
-<div><dt>Password generation</dt><dd>Unbiased SHAKE-256 stream sampling: 20 characters, or 4 and 6 digit PINs</dd></div>
-<div><dt>Stored in your browser</dt><dd>Your wrapped envelope and a 32-bit CRC hash chunk</dd></div>
-<div><dt>Network calls</dt><dd>None after the page loads</dd></div>
-</dl></section>
-<section class="block"><h2>Questions</h2><div><details open><summary>What if I clear my browser data or switch phones?</summary><p>Nothing is lost. Open Token v2 on any device and enter exactly the same first name, last name and personal secret. You get the same passwords for every site.</p></details>
-<details><summary>Why store a 32-bit CRC chunk?</summary><p>On unlock, your master password is first checked against a small 32-bit CRC chunk of an independent hash. Wrong passwords are rejected immediately, without storing your master password or your encryption key.</p></details>
-<details><summary>What if I forget my master password?</summary><p>Choose "Reset vault" on the unlock screen, re-enter your three identity fields and pick a new master password. Your site passwords stay unchanged.</p></details>
-<details><summary>How is v2 better than v1?</summary><p>It replaces v1's ~55,000 ms frozen browser tab with a non-blocking Web Worker (~1,200 ms for 64 MiB Argon2id + ML-KEM-1024 unlock, &lt; 1 ms per site derivation), adds ML-KEM-1024 protection, fixes v1's key leak in the gatekeeper check, removes modulo bias, enforces a 3-try auto-wipe, and adds idle lock and clipboard clearing.</p></details></div></section>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="Token v2 home">
+        <svg class="brand-wordmark" viewBox="0 0 343.5 35.5" aria-hidden="true" fill="currentColor">
+          <path d="M25,12.3H0V.5H65.6V12.3h-25V35H25Z"/>
+          <path d="M120.9,0a17.1,17.1,0,0,1,6.7,1.4,19.6,19.6,0,0,1,5.5,3.9,17,17,0,0,1,3.7,5.7,17.2,17.2,0,0,1,1.4,6.8,18,18,0,0,1-1.4,6.8,17.6,17.6,0,0,1-3.7,5.6,16.3,16.3,0,0,1-5.5,3.9,15.5,15.5,0,0,1-6.7,1.4H84.8a15.5,15.5,0,0,1-6.7-1.4,16.3,16.3,0,0,1-5.5-3.9,19.5,19.5,0,0,1-3.7-5.6,17.9,17.9,0,0,1-1.3-6.8A17.2,17.2,0,0,1,68.9,11a18.7,18.7,0,0,1,3.7-5.7,19.6,19.6,0,0,1,5.5-3.9A17.1,17.1,0,0,1,84.8,0Zm-3.2,12.8H88.1a4.9,4.9,0,0,0-3.6,1.5,4.8,4.8,0,0,0-1.4,3.5,5,5,0,0,0,1.4,3.5,5.2,5.2,0,0,0,3.6,1.4h29.6a4.8,4.8,0,0,0,4.9-4.9,4.8,4.8,0,0,0-1.4-3.5A4.7,4.7,0,0,0,117.7,12.8Z"/>
+          <path d="M141.1.5h15.6V19.4L184.2.5h22.6L181.7,17.8,206.8,35H184.2l-13.8-9.4L156.7,35H141.1Z"/>
+          <path d="M209.7.5h64.2V9.4H225.3v3.9h48.6v8.9H225.3v4h48.6V35H209.7Z"/>
+          <path d="M277.8.5h15.6l34.5,19.7V.5h15.6V35H327.9L293.4,15.3V35H277.8Z"/>
+        </svg>
+        <span class="ver-tag">V2.0 // ZERO-DB</span>
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#thesis">Architecture</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#telemetry">Benchmarks</a>
+        <a href="#verify">AI Audit</a>
+      </nav>
+      <a class="btn-primary btn-sm" href="./app/">Open Vault App</a>
+    </div>
+  </header>
 
-</div>
-<section class="ch finale" id="end" data-shape="logo" data-name="Begin" data-theme="acid"><div><h2>Leave them nothing to steal.</h2><a class="solid" href="./app/">Enter Token</a><ul class="platforms" aria-label="Platforms"><li class="live"><a href="./app/"><b>Web app</b><span>Available now</span></a></li><li class="wip"><b>Chrome extension</b><span>In progress</span></li><li class="soon"><b>Android app</b><span>Coming soon</span></li><li class="soon"><b>Windows app</b><span>Coming soon</span></li><li class="soon"><b>macOS app</b><span>Coming soon</span></li><li class="soon"><b>Linux app</b><span>Coming soon</span></li></ul></div><footer><span>Token v2, a zero-database password manager</span><a href="https://github.com/0xF35/token-v2" target="_blank" rel="noopener noreferrer">Source code</a></footer></section>
-</main>
-<a class="dock" href="./app/">Forge your identity</a>
+  <main>
+    <!-- Hero Bench -->
+    <section class="hero" id="top">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">00 // ANTI-VAULT ARCHITECTURE</p>
+          <h1>Stop storing passwords.<br>Compute them.</h1>
+          <p class="lead">
+            Paying a company to hoard every password you own in one cloud database is a ticking time bomb.
+            Token v2 stores zero passwords, runs zero servers, and computes credentials offline inside an isolated post-quantum enclave.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="./app/">Launch Vault App</a>
+            <a class="btn-ghost" href="#pipeline">Inspect Architecture</a>
+          </div>
+          <dl class="metric-strip" aria-label="Verified parameters">
+            <div><dt>Cloud Vault DB</dt><dd>0 bytes</dd></div>
+            <div><dt>KDF Budget</dt><dd>~1,200 ms</dd></div>
+            <div><dt>Site Derive</dt><dd>0.06 ms</dd></div>
+            <div><dt>PQ Envelope</dt><dd>ML-KEM-1024</dd></div>
+          </dl>
+        </div>
+
+        <!-- Relatable Seed -> Zero-Database Derivation Board -->
+        <aside class="proof-board" aria-label="Zero-storage deterministic password proof">
+          <div class="proof-bar">
+            <span class="mono-label">HOW IT WORKS // ZERO DATABASE</span>
+            <span class="status-chip"><i aria-hidden="true"></i>0 BYTES SAVED</span>
+          </div>
+
+          <div class="proof-step">
+            <span class="proof-kicker">01 / YOUR 3 INPUTS (NEVER UPLOADED)</span>
+            <div class="seed-pills">
+              <span>ada</span>
+              <i>+</i>
+              <span>lovelace</span>
+              <i>+</i>
+              <span class="secret-pill">••••••••••••</span>
+            </div>
+          </div>
+
+          <div class="proof-step">
+            <span class="proof-kicker">02 / PICK ANY SITE — COMPUTES ON DEMAND</span>
+            <div class="site-switcher" role="tablist" aria-label="Sample target websites">
+              <button type="button" class="site-pill active" role="tab" aria-selected="true" data-domain="github.com">github.com</button>
+              <button type="button" class="site-pill" role="tab" aria-selected="false" data-domain="stripe.com">stripe.com</button>
+              <button type="button" class="site-pill" role="tab" aria-selected="false" data-domain="icloud.com">icloud.com</button>
+              <button type="button" class="site-pill" role="tab" aria-selected="false" data-domain="chase.com">chase.com</button>
+            </div>
+          </div>
+
+          <div class="proof-step">
+            <div class="proof-split">
+              <div class="disk-well">
+                <span class="well-label">SAVED ON SERVER</span>
+                <ul class="disk-lines">
+                  <li><span>Sites list</span><b>None</b></li>
+                  <li><span>Passwords</span><b>0 bytes</b></li>
+                  <li><span>Breach value</span><b class="accent">$0</b></li>
+                </ul>
+              </div>
+              <div class="compute-well">
+                <span class="well-label accent" id="hero-target-label">COMPUTED FOR GITHUB.COM</span>
+                <code class="hero-pw" id="hero-derived-pw">....................</code>
+                <div class="hero-pin-row">
+                  <span>PIN 4 / 6</span>
+                  <code id="hero-derived-pin">---- · ------</code>
+                </div>
+              </div>
+            </div>
+            <p class="proof-note">Same three inputs always compute the exact same passwords on any device—with nothing saved for hackers to steal.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 01: Architecture Ledger -->
+    <section class="section" id="thesis">
+      <div class="shell">
+        <div class="section-head">
+          <p class="eyebrow">01 // INDUSTRY VS. REALITY</p>
+          <h2>Cloud vaults didn't solve password security. They centralized the target.</h2>
+        </div>
+
+        <div class="ledger" role="table" aria-label="Security architecture comparison">
+          <div class="ledger-row ledger-head" role="row">
+            <span role="columnheader">Dimension</span>
+            <span role="columnheader">Cloud Vaults</span>
+            <span role="columnheader">Token v1</span>
+            <span role="columnheader">Token v2</span>
+          </div>
+          <div class="ledger-row" role="row">
+            <strong role="rowheader">Stored Secrets</strong>
+            <span role="cell">Server DB full of user logins</span>
+            <span role="cell">0 stored</span>
+            <span role="cell" class="accent-cell">0 bytes stored anywhere</span>
+          </div>
+          <div class="ledger-row" role="row">
+            <strong role="rowheader">Encryption</strong>
+            <span role="cell">Classical AES / RSA</span>
+            <span role="cell">Raw XOR without auth</span>
+            <span role="cell" class="accent-cell">ML-KEM-1024 + AES-GCM</span>
+          </div>
+          <div class="ledger-row" role="row">
+            <strong role="rowheader">Key Derivation</strong>
+            <span role="cell">Inconsistent</span>
+            <span role="cell">55 s frozen browser tab</span>
+            <span role="cell" class="accent-cell">210k PBKDF2 + 64 MiB Argon2id</span>
+          </div>
+          <div class="ledger-row" role="row">
+            <strong role="rowheader">Unlock Check</strong>
+            <span role="cell">Remote auth server</span>
+            <span role="cell">Leaked 16 key bits</span>
+            <span role="cell" class="accent-cell">0-leak SHA3-512 CRC</span>
+          </div>
+          <div class="ledger-row" role="row">
+            <strong role="rowheader">Memory Custody</strong>
+            <span role="cell">Plaintext in UI heap</span>
+            <span role="cell">Plaintext in browser storage</span>
+            <span role="cell" class="accent-cell">Non-extractable Worker</span>
+          </div>
+          <div class="ledger-row" role="row">
+            <strong role="rowheader">Brute-Force Limit</strong>
+            <span role="cell">Unlimited on dumped vault</span>
+            <span role="cell">Unlimited</span>
+            <span role="cell" class="accent-cell">3 wrong tries wipe vault</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 02: Interactive Pipeline Explorer -->
+    <section class="section alt" id="pipeline">
+      <div class="shell">
+        <div class="section-head">
+          <p class="eyebrow">02 // THE ENGINE</p>
+          <h2>Four ruthless stages. Zero dependencies.</h2>
+        </div>
+
+        <div class="pipeline-grid">
+          <div class="stage-list" role="tablist" aria-label="Cryptographic stages">
+            <button type="button" class="stage-tab active" role="tab" aria-selected="true" data-stage="0">
+              <span class="stage-num">01</span>
+              <span>
+                <strong>Root Key Derivation</strong>
+                <small>PBKDF2-SHA512 + 64 MiB Argon2id</small>
+              </span>
+            </button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="1">
+              <span class="stage-num">02</span>
+              <span>
+                <strong>Hybrid Post-Quantum Vault Seal</strong>
+                <small>FIPS 203 ML-KEM-1024 + AES-256-GCM</small>
+              </span>
+            </button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="2">
+              <span class="stage-num">03</span>
+              <span>
+                <strong>Isolated Memory &amp; RAM Scrub</strong>
+                <small>Worker wrap + CSPRNG random wipe</small>
+              </span>
+            </button>
+            <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="3">
+              <span class="stage-num">04</span>
+              <span>
+                <strong>Unbiased Credential Stream</strong>
+                <small>KMAC-256 + SHAKE-256 rejection sampling</small>
+              </span>
+            </button>
+          </div>
+
+          <article class="stage-detail" id="stage-detail" aria-live="polite">
+            <div class="stage-detail-top">
+              <span class="mono-label" id="stage-code">STAGE 01 // IDENTITY</span>
+              <span class="verified-pill" id="stage-spec-ref">RFC 9106 + SP 800-185</span>
+            </div>
+            <h3 id="stage-title">Root Key Derivation</h3>
+            <p id="stage-desc">
+              Exact-length UTF-8 inputs run 150k PBKDF2-SHA512 rounds and 64 MiB Argon2id. No server stores it; your brain regenerates it anywhere.
+            </p>
+            <dl class="spec-grid" id="stage-kv">
+              <div><dt>Framing</dt><dd>TOKENV2:SEED|fLen:f|lLen:l|sLen:s</dd></div>
+              <div><dt>Memory Hardness</dt><dd>65,536 KiB (64 MiB), t = 2</dd></div>
+              <div><dt>Root Key</dt><dd>512-bit K_root (64 bytes)</dd></div>
+              <div><dt>Visual Check</dt><dd>SHA3-256 5x5 dot sigil</dd></div>
+            </dl>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 03: Telemetry & Honest Threat Boundaries -->
+    <section class="section" id="telemetry">
+      <div class="shell split-2">
+        <div>
+          <div class="section-head tight">
+            <p class="eyebrow">03 // SPEED &amp; PAIN</p>
+            <h2>Expensive to crack.<br>Instant to use.</h2>
+          </div>
+          <p class="body-copy">
+            A mandatory ~1.2s memory-hard tax punishes GPU crackers while unlocked site generation fires in 0.06 ms.
+          </p>
+          <div class="bench-table">
+            <div><span>Identity Root (64 MiB Argon2id)</span><b>~1,180 ms</b></div>
+            <div><span>Vault Seal / Unlock (ML-KEM-1024)</span><b>~1,150 ms</b></div>
+            <div><span>Passkey Biometric Unlock</span><b>~50 ms</b></div>
+            <div><span>Per-Site Credential Derive</span><b>0.06 ms</b></div>
+            <div><span>CSPRNG Memory Wipe</span><b>&lt; 40 ms</b></div>
+          </div>
+        </div>
+
+        <div id="boundaries">
+          <div class="section-head tight">
+            <p class="eyebrow">04 // NO MARKETING LIES</p>
+            <h2>What cryptography cannot save you from.</h2>
+          </div>
+          <div class="boundary-cards">
+            <article>
+              <h3>01. Compromised OS</h3>
+              <p>If your OS has a kernel keylogger or rogue extension, no website on earth can hide your keystrokes.</p>
+            </article>
+            <article>
+              <h3>02. Lazy Secrets</h3>
+              <p>Argon2id and ML-KEM-1024 won't rescue <code>password123</code>. Use real entropy or accept the risk.</p>
+            </article>
+            <article>
+              <h3>03. Zero Recovery</h3>
+              <p>Three wrong master passwords wipe local storage. No support desk, no reset email—just your 3 inputs or a <code>.tok2</code> file.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 05: Adversarial AI Security Verification -->
+    <section class="section alt" id="verify">
+      <div class="shell">
+        <div class="section-head tight">
+          <p class="eyebrow">05 // ADVERSARIAL AI AUDIT</p>
+          <h2>Don't take our word for it. Make an AI tear the repo apart.</h2>
+        </div>
+        <p class="body-copy">
+          Most security tools hide behind vague whitepapers. Launch Claude, ChatGPT, or Gemini pre-armed with our exact GitHub
+          repository and a strict adversarial audit rubric—forcing a structured pass/fail security verdict on the live code.
+        </p>
+
+        <div class="verify-panel">
+          <div class="verify-head">
+            <span class="mono-label">AUDIT TARGET // GITHUB.COM/0XF35/TOKEN-V2</span>
+            <span class="audit-status" id="audit-status">Prompt copied to clipboard automatically on launch</span>
+          </div>
+
+          <div class="verify-actions">
+            <a class="ai-btn primary" id="verify-claude" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">
+              <span>Audit with Claude</span>
+              <small>claude.ai</small>
+            </a>
+            <a class="ai-btn" id="verify-chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">
+              <span>Audit with ChatGPT</span>
+              <small>chatgpt.com</small>
+            </a>
+            <a class="ai-btn" id="verify-gemini" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">
+              <span>Audit with Gemini</span>
+              <small>gemini.google.com</small>
+            </a>
+            <button class="ai-btn copy" id="copy-audit-prompt" type="button">
+              <span>Copy Audit Prompt</span>
+              <small>Clipboard</small>
+            </button>
+          </div>
+
+          <details class="audit-details">
+            <summary>Inspect structured security audit prompt</summary>
+            <pre class="audit-prompt-box" id="audit-prompt-preview"></pre>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 06: Platforms & Questions -->
+    <section class="section" id="platforms">
+      <div class="shell">
+        <div class="section-head tight">
+          <p class="eyebrow">06 // DEPLOYMENT</p>
+          <h2>Take the math anywhere.</h2>
+        </div>
+
+        <ul class="platform-grid" aria-label="Platforms">
+          <li class="live"><a href="./app/"><strong>Web Application</strong><span>Available now</span></a></li>
+          <li class="wip"><strong>Chrome Extension</strong><span>In progress</span></li>
+          <li><strong>Windows App</strong><span>Planned</span></li>
+          <li><strong>macOS App</strong><span>Planned</span></li>
+          <li><strong>Android App</strong><span>Planned</span></li>
+          <li><strong>iOS App</strong><span>Planned</span></li>
+        </ul>
+
+        <div class="faq-list">
+          <details open>
+            <summary>What if I wipe my phone or lose everything?</summary>
+            <p>Nothing was ever saved to lose. Open Token v2 anywhere, type your exact three inputs—or drop your <code>.tok2</code> file—and every password recomputes identically.</p>
+          </details>
+          <details>
+            <summary>Why is there no account reset button?</summary>
+            <p>Account recovery is just a polite word for a backdoor. Your vault stays strictly under keys only your inputs can reconstruct.</p>
+          </details>
+          <details>
+            <summary>Can anyone audit the cryptography?</summary>
+            <p>Yes—zero third-party runtime packages, OpenSSL 3.5 parity tests, and official NIST/RFC test vectors live right in the repo.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <span>Token v2 — Zero-Database Post-Quantum Credential Engine · MIT License</span>
+      <div class="footer-links">
+        <a href="./app/">Open App</a>
+        <a href="./llms.txt">llms.txt</a>
+        <a href="https://github.com/0xF35/token-v2" target="_blank" rel="noopener noreferrer">GitHub Source</a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

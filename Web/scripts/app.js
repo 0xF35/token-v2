@@ -170,7 +170,7 @@ function renderSigilSvg(containerId, sigil) {
   svg.setAttribute('width', '100%');
   svg.setAttribute('height', '100%');
 
-  const dotColor = sigil.color || '#6d28d9';
+  const dotColor = '#C8A96E';
   const grid = sigil.grid || sigil.asciiRows.map((r) => [...r].map((c) => c !== ' '));
 
   for (let y = 0; y < 5; y++) {
@@ -180,7 +180,7 @@ function renderSigilSvg(containerId, sigil) {
       circle.setAttribute('cx', String(5 + x * 5));
       circle.setAttribute('cy', String(5 + y * 5));
       circle.setAttribute('r', active ? '2.05' : '0.65');
-      circle.setAttribute('fill', active ? dotColor : '#2a3026');
+      circle.setAttribute('fill', active ? dotColor : '#1E2229');
       svg.appendChild(circle);
     }
   }
@@ -435,14 +435,14 @@ async function handleDerivePassword(showEmptyError = false) {
 
   if (!platform) {
     clearInputs(['result-password', 'result-pin4', 'result-pin6']);
-    if (hintEl) hintEl.textContent = 'lowercase';
+    if (hintEl) hintEl.textContent = '';
     if (showEmptyError) showToast('Enter a site or platform name', 'error');
     return;
   }
 
   const normalized = normalizePlatformInput(platform);
   if (hintEl) {
-    hintEl.textContent = normalized !== platform.toLowerCase() ? `Using: ${normalized}` : 'lowercase';
+    hintEl.textContent = normalized !== platform.toLowerCase() ? `Using: ${normalized}` : '';
   }
 
   try {
@@ -749,7 +749,7 @@ function updateStrengthUI(inputId, fillId, labelId) {
   const fill = $(fillId);
   const lbl = $(labelId);
   const widths = ['0%', '25%', '50%', '78%', '100%'];
-  const colors = ['transparent', '#fb7185', '#facc15', '#a3e635', '#c6ff00'];
+  const colors = ['transparent', '#C96464', '#888E99', '#C8A96E', '#C8A96E'];
   if (fill) {
     fill.style.width = widths[score];
     fill.style.backgroundColor = colors[score];

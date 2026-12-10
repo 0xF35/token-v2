@@ -179,34 +179,64 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     });
 
     await client.send('Page.navigate', { url: `${baseUrl}/` });
-    await waitFor(() => client.evalJS('document.readyState === "complete" && !!document.getElementById("gl")'));
+    await waitFor(() => client.evalJS('document.readyState === "complete" && !!document.getElementById("hero-derived-pw")'));
     await new Promise((r) => setTimeout(r, 250));
 
     const desktopCheck = await client.evalJS(`(() => {
-      const rect = document.getElementById('gl').getBoundingClientRect();
-      const railLinks = document.querySelectorAll('#rail a').length;
+      const board = document.querySelector('.proof-board').getBoundingClientRect();
+      const sitePills = document.querySelectorAll('.site-pill').length;
+      const stageTabs = document.querySelectorAll('.stage-tab').length;
+      const pw = document.getElementById('hero-derived-pw').textContent;
+      const pin = document.getElementById('hero-derived-pin').textContent;
       return {
         overflow: document.documentElement.scrollWidth > window.innerWidth,
-        glW: rect.width,
-        glH: rect.height,
-        railLinks
+        boardW: board.width,
+        boardH: board.height,
+        sitePills,
+        stageTabs,
+        pw,
+        pin
       };
     })()`);
     assert.equal(desktopCheck.overflow, false, 'Desktop landing must not horizontally overflow');
-    assert.ok(desktopCheck.glW > 400 && desktopCheck.glH > 400, 'WebGL background canvas must fill viewport');
-    assert.equal(desktopCheck.railLinks, 9, 'Chapter rail should contain 9 links');
+    assert.ok(desktopCheck.boardW > 300 && desktopCheck.boardH > 180, 'Hero zero-DB proof board must render cleanly');
+    assert.equal(desktopCheck.sitePills, 4, 'Hero proof board must offer 4 sample websites');
+    assert.equal(desktopCheck.stageTabs, 4, 'Pipeline inspector must have 4 stage tabs');
+    assert.equal(desktopCheck.pw.length, 20, 'Hero derived password must be 20 characters');
+    assert.match(desktopCheck.pin, /^\d{4}\s+·\s+\d{6}$/, 'Hero derived PIN must show 4 & 6 digit PINs');
 
-    // Test interactive Hold to reveal simulator on studio landing
+    // Test deterministic site switching + AI audit section + Pipeline Inspector tabs
     await client.evalJS(`(() => {
-      const s = document.getElementById('site');
-      s.value = 'netflix.com';
-      document.getElementById('hold').dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));
+      document.querySelector('.site-pill[data-domain="stripe.com"]').click();
+      document.querySelector('.stage-tab[data-stage="1"]').click();
     })()`);
-    const simResult = await client.evalJS('document.getElementById("result").textContent');
-    assert.equal(simResult.replace(/\n/g, '').length, 20, 'Interactive simulation must reveal 20 characters');
-    await client.evalJS('window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))');
+    await new Promise((r) => setTimeout(r, 220));
+    const interactiveLanding = await client.evalJS(`({
+      targetLabel: document.getElementById('hero-target-label').textContent,
+      stripePw: document.getElementById('hero-derived-pw').textContent,
+      stageTitle: document.getElementById('stage-title').textContent,
+      claudeHref: document.getElementById('verify-claude').getAttribute('href'),
+      chatgptHref: document.getElementById('verify-chatgpt').getAttribute('href'),
+      geminiHref: document.getElementById('verify-gemini').getAttribute('href'),
+      promptText: document.getElementById('audit-prompt-preview').textContent
+    })`);
+    assert.match(interactiveLanding.targetLabel, /STRIPE\.COM/, 'Clicking stripe.com must update computed label');
+    assert.equal(interactiveLanding.stripePw.length, 20, 'Stripe sample must compute 20 characters');
+    assert.notEqual(interactiveLanding.stripePw, desktopCheck.pw, 'Different sites must derive distinct passwords');
+    assert.match(interactiveLanding.stageTitle, /Hybrid Post-Quantum Vault Seal/i, 'Clicking stage tab 02 must display ML-KEM-1024 vault seal pipeline details');
+    assert.match(interactiveLanding.claudeHref, /^https:\/\/claude\.ai\/new\?q=/, 'Claude audit button must include encoded query');
+    assert.match(interactiveLanding.chatgptHref, /^https:\/\/chatgpt\.com\/\?q=/, 'ChatGPT audit button must include encoded query');
+    assert.equal(interactiveLanding.geminiHref, 'https://gemini.google.com/app', 'Gemini audit button must link to Gemini app');
+    assert.match(interactiveLanding.promptText, /https:\/\/github\.com\/0xF35\/token-v2/, 'Audit prompt must attach GitHub repository link');
+    assert.match(interactiveLanding.promptText, /REQUIRED OUTPUT FORMAT/, 'Audit prompt must specify structured output format');
 
-    // 2. Mobile Landing Check (375x812 -> same responsive acid UI without separate mobile app shell)
+    // Verify determinism back to github.com produces exact initial output
+    await client.evalJS('document.querySelector(\'.site-pill[data-domain="github.com"]\').click();');
+    await new Promise((r) => setTimeout(r, 220));
+    const ghReturnPw = await client.evalJS('document.getElementById("hero-derived-pw").textContent');
+    assert.equal(ghReturnPw, desktopCheck.pw, 'Switching back to github.com must produce the exact same deterministic password');
+
+    // 2. Mobile Landing Check (375x812 -> responsive Obsidian Ledger without overflow)
     await client.send('Emulation.setDeviceMetricsOverride', {
       width: 375,
       height: 812,
@@ -214,30 +244,23 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
       mobile: true
     });
     await client.evalJS('window.scrollTo(0, document.body.scrollHeight);');
-    await new Promise((r) => setTimeout(r, 350));
+    await new Promise((r) => setTimeout(r, 250));
 
     const mobileLanding = await client.evalJS(`(() => {
-      const blocks = Array.from(document.querySelectorAll('.sheet .block'));
-      const stuckInvisible = blocks.filter(el => getComputedStyle(el).opacity === '0').length;
-      const endEl = document.getElementById('end');
-      const endContent = endEl.querySelector('div');
+      const sections = Array.from(document.querySelectorAll('main > section, .ledger-footer'));
+      const stuckInvisible = sections.filter(el => getComputedStyle(el).opacity === '0').length;
+      const wipBadge = document.querySelector('#platforms .wip span');
       return {
         overflow: document.documentElement.scrollWidth > window.innerWidth,
         stuckInvisible,
-        hasGl: !!document.getElementById('gl'),
-        hasMobileAppShell: !!document.getElementById('m-app'),
-        finaleBg: getComputedStyle(endEl).backgroundColor,
-        finaleContentTop: endContent.getBoundingClientRect().top,
-        bodyTheme: document.body.dataset.theme
+        hasProofBoard: !!document.querySelector('.proof-board'),
+        wipText: wipBadge ? wipBadge.textContent.trim() : ''
       };
     })()`);
     assert.equal(mobileLanding.overflow, false, 'Mobile landing (375px) must not horizontally overflow');
     assert.equal(mobileLanding.stuckInvisible, 0, 'No landing sections may remain invisible on mobile');
-    assert.equal(mobileLanding.hasGl, true, 'Responsive WebGL canvas must stay present on mobile');
-    assert.equal(mobileLanding.hasMobileAppShell, false, 'Separate #m-app mobile shell must be removed');
-    assert.equal(mobileLanding.finaleBg, 'rgba(0, 0, 0, 0)', 'Footer section (#end) must stay transparent so #gl particle logo stays visible');
-    assert.equal(mobileLanding.bodyTheme, 'acid', 'Body must switch to acid theme at footer');
-    assert.ok(mobileLanding.finaleContentTop >= 180, `Footer headline must leave top room for TOKEN particles (got top=${mobileLanding.finaleContentTop})`);
+    assert.equal(mobileLanding.hasProofBoard, true, 'Responsive zero-DB proof board must stay present on mobile');
+    assert.match(mobileLanding.wipText, /In progress/i, 'Chrome extension card must remain marked In progress');
 
     // 3. Navigate to /app/ on Mobile (375x812)
     await client.send('Page.navigate', { url: `${baseUrl}/app/` });
@@ -293,6 +316,8 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     })()`);
 
     await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 20000);
+    const chipCount = await client.evalJS('document.querySelectorAll(".chip, [data-site]").length');
+    assert.equal(chipCount, 0, 'Domain suggestions must be completely removed from /app/');
     const homeSub = await client.evalJS('document.getElementById("home-sigil-sub").textContent');
     assert.ok(!homeSub.includes('Zero-DB'), 'home-sigil-sub must not contain Zero-DB');
     assert.match(homeSub, /^CRC #[0-9A-F]{8}$/, 'home-sigil-sub should display clean CRC badge');
@@ -444,28 +469,25 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     });
     await client.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await client.send('Page.navigate', { url: `${baseUrl}/` });
-    await waitFor(() => client.evalJS('document.readyState === "complete" && !!document.getElementById("gl")'));
+    await waitFor(() => client.evalJS('document.readyState === "complete" && !!document.getElementById("hero-derived-pw")'));
     await new Promise((r) => setTimeout(r, 250));
     const mobileResponsive = await client.evalJS(`(() => {
-      const c = document.getElementById('gl');
+      const b = document.querySelector('.proof-board').getBoundingClientRect();
       return {
         overflow: document.documentElement.scrollWidth > window.innerWidth,
-        rectW: c.getBoundingClientRect().width,
-        rectH: c.getBoundingClientRect().height,
-        cw: c.width,
-        ch: c.height
+        rectW: b.width,
+        rectH: b.height
       };
     })()`);
     assert.equal(mobileResponsive.overflow, false, 'Fresh mobile view must not overflow');
-    assert.ok(mobileResponsive.rectW > 300 && mobileResponsive.rectH > 600, 'Mobile WebGL canvas must fill viewport');
-    assert.ok(mobileResponsive.cw > 0 && mobileResponsive.ch > 0, 'Mobile WebGL drawing buffer must be sized');
+    assert.ok(mobileResponsive.rectW > 260 && mobileResponsive.rectH > 180, 'Mobile proof board must fit viewport cleanly');
 
     await client.evalJS(`(() => {
-      document.getElementById('hold').dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));
+      document.querySelector('.site-pill[data-domain="icloud.com"]').click();
     })()`);
-    const mobileHoldOut = await client.evalJS('document.getElementById("result").textContent');
-    assert.equal(mobileHoldOut.replace(/\n/g, '').length, 20, 'Mobile Hold to reveal must generate 20 chars');
-    await client.evalJS('window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))');
+    await new Promise((r) => setTimeout(r, 220));
+    const mobileTarget = await client.evalJS('document.getElementById("hero-target-label").textContent');
+    assert.match(mobileTarget, /ICLOUD\.COM/, 'Clicking icloud.com on mobile must update proof board');
 
     // Simulate mobile browser without Worker & without SubtleCrypto
     await client.send('Page.addScriptToEvaluateOnNewDocument', {
