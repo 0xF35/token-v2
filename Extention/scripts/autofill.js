@@ -28,9 +28,15 @@ export function injectDerivedSecret({ secret, mode, expectedHost, allowInsecureH
 
   function isVisible(el) {
     if (!el || !el.isConnected || el.disabled || el.readOnly) return false;
-    const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') <= 0.05) {
+    if (typeof el.checkVisibility === 'function' && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
       return false;
+    }
+    for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+      if (cur.hasAttribute('hidden')) return false;
+      const cs = getComputedStyle(cur);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || parseFloat(cs.opacity || '1') <= 0.05) {
+        return false;
+      }
     }
     const r = el.getBoundingClientRect();
     return r.width >= 8 && r.height >= 8 && r.right > 0 && r.bottom > 0;

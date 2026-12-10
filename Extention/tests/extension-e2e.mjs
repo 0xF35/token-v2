@@ -123,6 +123,8 @@ test('Extension crypto sync parity, MV3 manifest CSP, DOM hygiene & JS syntax', 
     assert.ok(!code.includes('innerHTML'), `${jp} must never use innerHTML`);
     execFileSync(process.execPath, ['--check', jp]);
   }
+  const badgeCode = fs.readFileSync(path.join(extDir, 'scripts', 'badge-overlay.js'), 'utf8');
+  assert.match(badgeCode, /\.trigger[\s\S]*?box-shadow:\s*none/, 'Inline trigger button must have zero shadow');
 });
 
 test('Chrome MV3 Extension E2E: Create, Seal, Cross-Platform Parity, ActiveTab Autofill & 3-Try Wipe', async (t) => {
@@ -316,9 +318,26 @@ test('Chrome MV3 Extension E2E: Create, Seal, Cross-Platform Parity, ActiveTab A
     assert.equal(deadlineAfterPopup, deadlineBeforePopup, 'Closing and opening extension popup must NEVER reset the 5:00 idle timer');
     popClient.close();
 
-    // 3. Activate target login page, verify inline password field overlay mounts on password box, and test fillActiveTab
+    // 3. Activate target login page, verify inline password field overlay mounts cleanly (zero shadow & hides when inputs hide)
     await client.send('Target.activateTarget', { targetId: loginTabRes.targetId });
     await targetClient.evalJS('document.getElementById("pw1").focus()');
+    await waitFor(() => targetClient.evalJS('!!document.querySelector("[data-token-v2-overlay]")'));
+    const badgeSrcCheck = await targetClient.evalJS('document.getElementById("honeypot").focus(); !!document.querySelector("[data-token-v2-overlay]")');
+    assert.equal(badgeSrcCheck, true);
+
+    // Focusing/hovering a hidden input inside a hidden container must never keep or render overlay
+    await targetClient.evalJS(`(() => {
+      document.getElementById('pw1').style.display = 'none';
+      document.getElementById('pw2').style.visibility = 'hidden';
+    })()`);
+    await waitFor(() => targetClient.evalJS('!document.querySelector("[data-token-v2-overlay]")'));
+
+    // Restore visible password fields before running activeTab autofill test
+    await targetClient.evalJS(`(() => {
+      document.getElementById('pw1').style.display = '';
+      document.getElementById('pw2').style.visibility = '';
+      document.getElementById('pw1').focus();
+    })()`);
     await waitFor(() => targetClient.evalJS('!!document.querySelector("[data-token-v2-overlay]")'));
 
     const badOriginRes = await targetClient.evalJS(`(${injectDerivedSecret.toString()})(${JSON.stringify({

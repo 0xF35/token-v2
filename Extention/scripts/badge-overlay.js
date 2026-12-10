@@ -14,16 +14,32 @@
   let menuEl = null;
   let menuOpen = false;
   let scanScheduled = false;
+  let resizeObs = null;
 
   function isVisibleField(el) {
     if (!(el instanceof HTMLInputElement)) return false;
     if (!el.isConnected || el.disabled || el.readOnly) return false;
-    const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') <= 0.05) {
-      return false;
+    if (typeof el.checkVisibility === 'function') {
+      if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
+        return false;
+      }
+    }
+    for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+      if (cur.hasAttribute('hidden')) return false;
+      const cs = getComputedStyle(cur);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || parseFloat(cs.opacity || '1') <= 0.05) {
+        return false;
+      }
     }
     const r = el.getBoundingClientRect();
-    return r.width >= 40 && r.height >= 18 && r.right > 0 && r.bottom > 0;
+    return (
+      r.width >= 40 &&
+      r.height >= 18 &&
+      r.right > 0 &&
+      r.bottom > 0 &&
+      r.left < window.innerWidth &&
+      r.top < window.innerHeight
+    );
   }
 
   function isTargetField(el) {
@@ -79,7 +95,7 @@
         background: #0A0B0D;
         color: #ECEAE4;
         cursor: pointer;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+        box-shadow: none;
         padding: 0;
         transition: border-color 0.15s ease, background-color 0.15s ease;
       }
@@ -238,22 +254,29 @@
   }
 
   function positionOverlay() {
-    if (!activeInput || !isVisibleField(activeInput)) {
+    if (!activeInput || !isTargetField(activeInput)) {
       hideOverlay();
       return;
     }
     const r = activeInput.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > window.innerHeight) {
-      return;
-    }
     hostEl.style.left = `${Math.round(r.right - 34)}px`;
     hostEl.style.top = `${Math.round(r.top + (r.height - 26) / 2)}px`;
   }
 
   function showForInput(input) {
-    if (!isTargetField(input)) return;
+    if (!isTargetField(input)) {
+      if (activeInput === input) hideOverlay();
+      return;
+    }
     ensureOverlay();
-    if (activeInput !== input) closeMenu();
+    if (activeInput !== input) {
+      closeMenu();
+      resizeObs?.disconnect();
+      if (typeof ResizeObserver === 'function') {
+        resizeObs = resizeObs || new ResizeObserver(() => positionOverlay());
+        resizeObs.observe(input);
+      }
+    }
     activeInput = input;
     if (!hostEl.isConnected) document.documentElement.appendChild(hostEl);
     positionOverlay();
@@ -261,6 +284,7 @@
 
   function hideOverlay() {
     closeMenu();
+    resizeObs?.disconnect();
     activeInput = null;
     if (hostEl && hostEl.isConnected) hostEl.remove();
   }
@@ -282,6 +306,7 @@
         return;
       }
     }
+    hideOverlay();
   }
 
   function queueScan() {
@@ -316,9 +341,16 @@
 
   const obs = new MutationObserver(() => queueScan());
   if (document.documentElement) {
-    obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'style', 'class', 'hidden'] });
+    obs.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['type', 'style', 'class', 'hidden', 'disabled', 'readonly', 'aria-hidden', 'open']
+    });
   }
 
+  document.addEventListener('transitionend', queueScan, { passive: true, capture: true });
+  document.addEventListener('animationend', queueScan, { passive: true, capture: true });
   window.addEventListener('scroll', positionOverlay, { passive: true, capture: true });
   window.addEventListener('resize', positionOverlay, { passive: true });
   scanVisiblePasswordField();
