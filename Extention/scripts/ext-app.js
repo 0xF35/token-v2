@@ -113,14 +113,14 @@ function renderSigilSvg(containerId, sigil) {
   svg.setAttribute('width', '100%');
   svg.setAttribute('height', '100%');
   const grid = sigil.grid || [];
-  const color = sigil.color || '#c6ff00';
+  const color = '#C8A96E';
   for (let y = 0; y < 5; y++) {
     for (let x = 0; x < 5; x++) {
       const c = document.createElementNS(ns, 'circle');
       c.setAttribute('cx', String(3 + x * 6));
       c.setAttribute('cy', String(3 + y * 6));
       c.setAttribute('r', grid[y]?.[x] ? '2.2' : '0.85');
-      c.setAttribute('fill', grid[y]?.[x] ? color : 'rgba(238,245,230,0.16)');
+      c.setAttribute('fill', grid[y]?.[x] ? color : '#1E2229');
       svg.appendChild(c);
     }
   }
@@ -141,7 +141,7 @@ function updateStrengthUI(inputId, fillId, labelId) {
   const fill = $(fillId);
   const lbl = $(labelId);
   const widths = ['0%', '25%', '50%', '78%', '100%'];
-  const colors = ['transparent', '#fb7185', '#facc15', '#a3e635', '#c6ff00'];
+  const colors = ['transparent', '#C96464', '#888E99', '#C8A96E', '#C8A96E'];
   if (fill) {
     fill.style.width = widths[score];
     fill.style.backgroundColor = colors[score];
@@ -473,14 +473,14 @@ async function handleDerivePassword(showEmptyError = false, { touchTimer = false
   const hintEl = $('platform-normalized-hint');
   if (!platform) {
     clearInputs(['result-password', 'result-pin4', 'result-pin6']);
-    if (hintEl) hintEl.textContent = 'root domain';
+    if (hintEl) hintEl.textContent = '';
     if (showEmptyError) showToast('Enter a site or app name', 'error');
     return;
   }
 
   const rootPlatform = extractRootDomain(platform);
   if (hintEl) {
-    hintEl.textContent = rootPlatform !== platform ? `Root: ${rootPlatform}` : 'root domain';
+    hintEl.textContent = rootPlatform !== platform ? `Root: ${rootPlatform}` : '';
   }
 
   if (state.pwMode === 'pin') {

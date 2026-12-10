@@ -35,13 +35,17 @@
   function createSvgMark() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('width', '14');
-    svg.setAttribute('height', '14');
-    svg.setAttribute('fill', 'currentColor');
-    const bar = document.createElementNS(ns, 'path');
-    bar.setAttribute('d', 'M4 6H20V9.5H13.8V19H10.2V9.5H4Z');
-    svg.appendChild(bar);
+    svg.setAttribute('viewBox', '0 0 120 38');
+    svg.setAttribute('width', '16');
+    svg.setAttribute('height', '6');
+    const tk = document.createElementNS(ns, 'path');
+    tk.setAttribute('fill', '#ECEAE4');
+    tk.setAttribute('d', 'M0 0 H66 V15.6 L94 0 H120 L89 18.8 H66 V37.5 H50.4 V12.5 H39.8 V37.5 H24.2 V12.5 H0 Z');
+    const accent = document.createElementNS(ns, 'path');
+    accent.setAttribute('fill', '#C8A96E');
+    accent.setAttribute('d', 'M71 21.3 H91.8 L120 37.5 H95.6 Z');
+    svg.appendChild(tk);
+    svg.appendChild(accent);
     return svg;
   }
 
@@ -70,28 +74,28 @@
         justify-content: center;
         width: 26px;
         height: 26px;
-        border-radius: 7px;
-        border: 1px solid rgba(198, 255, 0, 0.7);
-        background: #050605;
-        color: #c6ff00;
+        border-radius: 4px;
+        border: 1px solid #272B34;
+        background: #0A0B0D;
+        color: #ECEAE4;
         cursor: pointer;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
         padding: 0;
-        transition: transform 0.12s ease, background-color 0.15s ease;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
       }
-      .trigger:hover { transform: scale(1.06); background: #c6ff00; color: #050605; }
+      .trigger:hover { border-color: #C8A96E; background: #111318; }
       .menu {
         pointer-events: auto;
         position: absolute;
         right: 0;
         top: 32px;
         width: 224px;
-        background: #0d100b;
-        color: #f1f7e9;
-        border: 1px solid rgba(198, 255, 0, 0.38);
-        border-radius: 14px;
+        background: #111318;
+        color: #ECEAE4;
+        border: 1px solid #272B34;
+        border-radius: 6px;
         padding: 8px;
-        box-shadow: 0 16px 38px rgba(0, 0, 0, 0.75);
+        box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78);
         display: flex;
         flex-direction: column;
         gap: 4px;
@@ -102,31 +106,31 @@
         justify-content: space-between;
         align-items: center;
         padding: 4px 8px 6px;
-        border-bottom: 1px solid rgba(198, 255, 0, 0.18);
+        border-bottom: 1px solid #1E2229;
         font-size: 11px;
-        color: #9aa690;
+        color: #888E99;
       }
-      .head strong { color: #c6ff00; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; }
+      .head strong { color: #C8A96E; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
       .opt {
         display: flex;
         justify-content: space-between;
         align-items: center;
         width: 100%;
         text-align: left;
-        background: #151a11;
-        color: #f1f7e9;
-        border: 1px solid transparent;
-        border-radius: 9px;
+        background: #07080A;
+        color: #ECEAE4;
+        border: 1px solid #1E2229;
+        border-radius: 4px;
         padding: 8px 10px;
         font-size: 12.5px;
         font-weight: 500;
         cursor: pointer;
       }
-      .opt span { font-size: 11px; color: #9aa690; }
-      .opt:hover { border-color: #c6ff00; background: #1c2416; }
-      .opt.primary { background: #c6ff00; color: #050605; font-weight: 700; }
-      .opt.primary span { color: #243008; }
-      .msg { padding: 8px; font-size: 12px; color: #9aa690; line-height: 1.4; }
+      .opt span { font-size: 11px; color: #888E99; }
+      .opt:hover { border-color: #C8A96E; background: #151820; }
+      .opt.primary { background: #C8A96E; border-color: #C8A96E; color: #0A0B0D; font-weight: 600; }
+      .opt.primary span { color: rgba(10, 11, 13, 0.72); }
+      .msg { padding: 8px; font-size: 12px; color: #888E99; line-height: 1.4; }
     `;
 
     const wrap = document.createElement('div');

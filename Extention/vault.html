@@ -28,8 +28,8 @@
     <input type="file" id="import-file-input" accept=".json,.tok2,.tok2.json" class="hidden" />
 
     <section class="vault-card hidden" id="panel-create">
-      <ol class="stepper-bar" aria-label="Setup"><li class="step-dot active">Identity</li><li class="step-dot">Protect</li><li class="step-dot">Passwords</li></ol>
-      <div class="vault-head"><h1 class="vault-title">Create your identity</h1><p class="vault-sub">Same three details on any device reproduce identical passwords.</p></div>
+      <ol class="stepper-bar" aria-label="Setup"><li class="step-dot active">Identity</li><li class="step-dot">Protect</li><li class="step-dot">Vault</li></ol>
+      <div class="vault-head"><h1 class="vault-title">Create identity</h1><p class="vault-sub">Derive your deterministic key locally.</p></div>
       <form id="create-form" autocomplete="off">
         <div class="name-grid">
           <div class="field-group"><label class="field-label" for="first-name">First name</label><input class="input-control" type="text" id="first-name" placeholder="ada" autocapitalize="off" spellcheck="false" required /></div>
@@ -40,14 +40,14 @@
           <div class="input-wrap"><input class="input-control has-icon" type="password" id="secret" placeholder="Long secret passphrase" autocapitalize="off" spellcheck="false" required /><button class="icon-btn" type="button" data-toggle-target="secret" aria-label="Show or hide"></button></div>
           <div class="strength-track"><div class="strength-fill" id="secret-strength-fill"></div></div>
         </div>
-        <p class="callout">Names normalize to lowercase with no spaces. Zero passwords saved.</p>
+        <p class="fine">Names normalize without spaces. Zero passwords saved.</p>
         <button class="btn btn-primary btn-full" type="submit">Continue</button>
       </form>
       <div class="vault-footer-bar"><button class="text-btn" id="trigger-import-create" type="button">Import .tok2 backup</button></div>
     </section>
 
     <section class="vault-card hidden center" id="panel-progress" aria-live="polite">
-      <div class="orb" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="calibration-head"><span>Local Key Derivation</span><i class="calibration-pulse" aria-hidden="true"></i></div>
       <h2 class="progress-pct" id="progress-pct">0%</h2>
       <p class="vault-sub" id="progress-stage">Working...</p>
       <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
@@ -55,8 +55,8 @@
     </section>
 
     <section class="vault-card hidden" id="panel-protect">
-      <ol class="stepper-bar" aria-label="Setup"><li class="step-dot done">Identity</li><li class="step-dot active">Protect</li><li class="step-dot">Passwords</li></ol>
-      <div class="vault-head"><h1 class="vault-title">Lock locally</h1><p class="vault-sub">Wrap your 512-bit root with ML-KEM-1024 + AES-256-GCM.</p></div>
+      <ol class="stepper-bar" aria-label="Setup"><li class="step-dot done">Identity</li><li class="step-dot active">Protect</li><li class="step-dot">Vault</li></ol>
+      <div class="vault-head"><h1 class="vault-title">Set master password</h1><p class="vault-sub">Unlocks your sealed vault locally.</p></div>
       <div class="sigil-bar">
         <div class="sigil-left"><div class="sigil-svg-box" id="protect-sigil-svg" aria-hidden="true"></div><div><div class="sigil-id" id="protect-sigil-id">ID #--------</div><div class="sigil-sub" id="protect-sigil-sub">Ready</div></div></div>
         <button class="text-btn" id="protect-back-btn" type="button">Back</button>
@@ -64,21 +64,21 @@
       <form id="protect-form" autocomplete="off">
         <div class="field-group">
           <div class="field-label-row"><label class="field-label" for="masterpassword">Master password</label><span class="field-hint" id="mp-strength-label"></span></div>
-          <div class="input-wrap"><input class="input-control has-icon" type="password" id="masterpassword" placeholder="Choose master password" autocapitalize="off" spellcheck="false" required /><button class="icon-btn" type="button" data-toggle-target="masterpassword" aria-label="Show or hide"></button></div>
+          <div class="input-wrap"><input class="input-control has-icon" type="password" id="masterpassword" placeholder="Master password" autocapitalize="off" spellcheck="false" required /><button class="icon-btn" type="button" data-toggle-target="masterpassword" aria-label="Show or hide"></button></div>
           <div class="strength-track"><div class="strength-fill" id="mp-strength-fill"></div></div>
         </div>
         <div class="field-group">
           <div class="field-label-row"><label class="field-label" for="c-masterpassword">Confirm password</label><span class="field-hint" id="match-hint"></span></div>
           <div class="input-wrap"><input class="input-control has-icon" type="password" id="c-masterpassword" placeholder="Repeat password" autocapitalize="off" spellcheck="false" required /><button class="icon-btn" type="button" data-toggle-target="c-masterpassword" aria-label="Show or hide"></button></div>
         </div>
-        <p class="callout warn">3 wrong unlock attempts automatically erase this local vault.</p>
+        <p class="fine">3 wrong unlock attempts erase local storage.</p>
         <button class="btn btn-primary btn-full" type="submit">Save and lock</button>
       </form>
     </section>
 
     <section class="vault-card hidden center" id="panel-unlock">
       <div class="lock-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-      <div class="vault-head"><h1 class="vault-title">Welcome back</h1><p class="vault-sub">Enter your master password to unlock.</p><span class="pill-tag" id="unlock-crc-badge">CRC Gate #--------</span></div>
+      <div class="vault-head"><h1 class="vault-title">Vault locked</h1><span class="pill-tag" id="unlock-crc-badge">CRC #--------</span></div>
       <form id="unlock-form" autocomplete="off">
         <div class="field-group">
           <div class="field-label-row"><label class="field-label" for="unlock-master-password">Master password</label></div>
@@ -114,18 +114,18 @@
 
           <form id="home-form" autocomplete="off">
             <div class="field-group">
-              <div class="field-label-row"><label class="field-label" for="platform">Website or app (root domain)</label><span class="field-hint" id="platform-normalized-hint">root domain</span></div>
+              <div class="field-label-row"><label class="field-label" for="platform">Domain</label><span class="field-hint" id="platform-normalized-hint"></span></div>
               <div class="input-wrap"><input class="input-control site-input has-icon" type="text" id="platform" placeholder="github.com" autocapitalize="off" spellcheck="false" /><button class="icon-btn hidden" type="button" id="clear-site" aria-label="Clear site">×</button></div>
             </div>
 
             <div class="mode-segmented" role="group" aria-label="Format">
               <button class="mode-pill active" type="button" data-mode="full">Password</button>
-              <button class="mode-pill" type="button" data-mode="alnum">Alphanumeric</button>
+              <button class="mode-pill" type="button" data-mode="alnum">Alnum</button>
               <button class="mode-pill" type="button" data-mode="pin">PIN</button>
             </div>
 
             <div class="result-card" id="single-output-group">
-              <div class="field-label-row"><label class="field-label" for="result-password">Derived secret</label><span class="field-hint">20 chars</span></div>
+              <div class="field-label-row"><label class="field-label" for="result-password">Derived output</label></div>
               <input class="result-input" type="password" id="result-password" readonly placeholder="Password appears here" />
               <div class="result-actions">
                 <button class="icon-btn" type="button" id="toggle-result-mask" aria-label="Reveal password"></button>
