@@ -414,25 +414,29 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     })()`);
     await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 20000);
 
-    // Lock, reject wrong password (check remaining counter), unlock with new password (resets counter)
+    // Lock, reject wrong password without exposing remaining tries or auto-focusing, then unlock (resets counter)
     await client.evalJS('document.getElementById("lock-vault-btn").click()');
     await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'));
-    const initialTriesHint = await client.evalJS('document.getElementById("unlock-attempts-hint").textContent');
-    assert.match(initialTriesHint, /3 tries remaining/);
+    const unlockFocusedTag = await client.evalJS('document.activeElement?.id || document.activeElement?.tagName');
+    assert.notEqual(unlockFocusedTag, 'unlock-master-password', 'Web app must not auto-focus unlock input');
+    assert.equal(await client.evalJS('document.getElementById("unlock-attempts-hint")'), null, 'Remaining tries hint must not be rendered');
 
     await client.evalJS(`(() => {
       document.getElementById('unlock-master-password').value = 'MasterPass2026!';
       document.getElementById('unlock-form').requestSubmit();
     })()`);
     await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'), 20000);
-    const afterOneFailHint = await client.evalJS('document.getElementById("unlock-attempts-hint").textContent');
-    assert.match(afterOneFailHint, /2 tries remaining/);
+    const toastAfterFail = await client.evalJS('document.getElementById("toast-span").textContent');
+    assert.doesNotMatch(toastAfterFail, /tries?|remaining|auto-wipe/i, 'Unlock failure toast must not reveal remaining tries');
+    assert.equal(await client.evalJS('localStorage.getItem("token_v2_unlock_attempts")'), '1');
 
     await client.evalJS(`(() => {
       document.getElementById('unlock-master-password').value = 'NewMasterPass2026!';
       document.getElementById('unlock-form').requestSubmit();
     })()`);
     await waitFor(() => client.evalJS('!document.getElementById("panel-home").classList.contains("hidden")'), 20000);
+    const homeFocusedId = await client.evalJS('document.activeElement?.id || document.activeElement?.tagName');
+    assert.notEqual(homeFocusedId, 'platform', 'Web app must not auto-focus domain input on unlock');
 
     await client.evalJS(`(() => {
       document.getElementById('result-password').value = '';
@@ -445,21 +449,21 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     const afterRekeyPw = await client.evalJS('document.getElementById("result-password").value');
     assert.equal(afterRekeyPw, directPw, 'Re-keying master password must preserve identical derived passwords');
 
-    // Enforce 3-attempt unlock limit: 3 consecutive wrong passwords erase the local vault
+    // Enforce 3-attempt unlock limit silently: 3 consecutive wrong passwords erase the local vault
     await client.evalJS('document.getElementById("lock-vault-btn").click()');
     await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'));
 
-    for (const [idx, expectedHint] of [
-      ['WrongAttempt1!', /2 tries remaining/],
-      ['WrongAttempt2!', /1 try remaining/]
+    for (const [idx, expectedCount] of [
+      ['WrongAttempt1!', '1'],
+      ['WrongAttempt2!', '2']
     ]) {
       await client.evalJS(`(() => {
         document.getElementById('unlock-master-password').value = '${idx}';
         document.getElementById('unlock-form').requestSubmit();
       })()`);
-      await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'), 20000);
-      const hint = await client.evalJS('document.getElementById("unlock-attempts-hint").textContent');
-      assert.match(hint, expectedHint);
+      await waitFor(() => client.evalJS(`localStorage.getItem("token_v2_unlock_attempts") === '${expectedCount}'`), 20000);
+      const hintToast = await client.evalJS('document.getElementById("toast-span").textContent');
+      assert.doesNotMatch(hintToast, /tries?|remaining|auto-wipe/i);
     }
 
     await client.evalJS(`(() => {

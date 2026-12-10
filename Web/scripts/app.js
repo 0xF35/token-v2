@@ -9,8 +9,6 @@ import {
   clearVault,
   validateVaultObject,
   hasLegacyV1Token,
-  MAX_UNLOCK_ATTEMPTS,
-  getUnlockAttempts,
   incrementUnlockAttempts,
   resetUnlockAttempts
 } from './vault-client.js';
@@ -147,10 +145,8 @@ function syncVaultEntryPanel() {
   if (vault) {
     renderUnlockMeta(vault);
     showVaultPanel('unlock');
-    $('unlock-master-password')?.focus();
   } else {
     showVaultPanel('create');
-    $('first-name')?.focus();
   }
 }
 
@@ -201,11 +197,6 @@ function renderUnlockMeta(vault) {
   const crcEl = $('unlock-crc-badge');
   if (crcEl && vault) {
     crcEl.textContent = `CRC Gate #${vault.crcChunk.toUpperCase()}`;
-  }
-  const attemptsEl = $('unlock-attempts-hint');
-  if (attemptsEl) {
-    const remaining = Math.max(1, MAX_UNLOCK_ATTEMPTS - getUnlockAttempts());
-    attemptsEl.textContent = `${remaining} ${remaining === 1 ? 'try' : 'tries'} remaining before auto-wipe`;
   }
   const passkeyBtn = $('passkey-unlock-btn');
   if (passkeyBtn) {
@@ -336,7 +327,6 @@ async function handleCreateToken(e) {
       `Ready in ${res.elapsedMs} ms`
     );
     showVaultPanel('protect');
-    $('masterpassword')?.focus();
   } catch (err) {
     showVaultPanel('create');
     showToast(err.message || 'Derivation failed', 'error');
@@ -370,7 +360,6 @@ async function handleProtectToken(e) {
     updateNavVaultButtons(vault);
     renderHomeHeader(vault);
     showVaultPanel('home');
-    $('platform')?.focus();
     showToast(`Vault sealed in ${elapsedMs} ms`, 'success');
   } catch (err) {
     showVaultPanel('protect');
@@ -403,7 +392,6 @@ async function handleUnlockVault(e) {
     state.sigil = res.sigil;
     renderHomeHeader(vault);
     showVaultPanel('home');
-    $('platform')?.focus();
     showToast(`Unlocked in ${res.elapsedMs} ms`, 'success');
   } catch (err) {
     const { remaining } = incrementUnlockAttempts();
@@ -419,9 +407,7 @@ async function handleUnlockVault(e) {
     }
     renderUnlockMeta(vault);
     showVaultPanel('unlock');
-    $('unlock-master-password')?.focus();
-    const triesLabel = `${remaining} ${remaining === 1 ? 'try' : 'tries'} remaining before auto-wipe`;
-    showToast(`${err.message || 'Incorrect master password'} (${triesLabel})`, 'error');
+    showToast(err.message || 'Incorrect master password', 'error');
   }
 }
 
@@ -734,7 +720,6 @@ async function handlePasskeyUnlock() {
     state.sigil = res.sigil;
     renderHomeHeader(vault);
     showVaultPanel('home');
-    $('platform')?.focus();
     showToast('Unlocked via Passkey', 'success');
   } catch (err) {
     showToast(err.message || 'Passkey unlock failed', 'error');

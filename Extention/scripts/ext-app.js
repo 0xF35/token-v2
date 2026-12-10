@@ -235,11 +235,6 @@ function renderUnlockPanel(meta) {
   if (crc && meta.vault) {
     crc.textContent = `CRC Gate #${meta.vault.crcChunk.toUpperCase()}`;
   }
-  const triesEl = $('unlock-attempts-hint');
-  if (triesEl) {
-    const r = meta.remainingAttempts ?? 3;
-    triesEl.textContent = `${r} ${r === 1 ? 'try' : 'tries'} remaining before auto-wipe`;
-  }
   const pkBtn = $('passkey-unlock-btn');
   if (pkBtn) {
     const supported = Boolean(window.PublicKeyCredential);
@@ -458,8 +453,7 @@ async function handleUnlockVault(e) {
   if (stateRes?.meta) renderUnlockPanel(stateRes.meta);
   showPanel('unlock');
   $('unlock-master-password')?.focus();
-  const rem = res?.remaining ?? stateRes?.meta?.remainingAttempts ?? 1;
-  showToast(`${res?.error || 'Incorrect master password'} (${rem} ${rem === 1 ? 'try' : 'tries'} left)`, 'error');
+  showToast(res?.error || 'Incorrect master password', 'error');
 }
 
 async function handleDerivePassword(showEmptyError = false, { touchTimer = false } = {}) {

@@ -389,21 +389,22 @@ test('Chrome MV3 Extension E2E: Create, Seal, Cross-Platform Parity, ActiveTab A
     })`);
     assert.equal(clipCleared.ok, true);
 
-    // 5. Enforce 3-attempt vault auto-wipe
+    // 5. Enforce 3-attempt vault auto-wipe silently without displaying remaining tries
     await client.evalJS('chrome.runtime.sendMessage({ target: "background", action: "lockVault" })');
     await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'));
+    assert.equal(await client.evalJS('document.getElementById("unlock-attempts-hint")'), null, 'Remaining tries hint must not be rendered');
 
-    for (const [badPass, expectedHint] of [
-      ['WrongPass1!', /2 tries remaining/],
-      ['WrongPass2!', /1 try remaining/]
+    for (const [badPass, expectedCount] of [
+      ['WrongPass1!', 1],
+      ['WrongPass2!', 2]
     ]) {
       await client.evalJS(`(() => {
         document.getElementById('unlock-master-password').value = '${badPass}';
         document.getElementById('unlock-form').requestSubmit();
       })()`);
-      await waitFor(() => client.evalJS('!document.getElementById("panel-unlock").classList.contains("hidden")'), 20000);
-      const hint = await client.evalJS('document.getElementById("unlock-attempts-hint").textContent');
-      assert.match(hint, expectedHint);
+      await waitFor(() => client.evalJS(`chrome.storage.local.get("token_v2_unlock_attempts").then((d) => d.token_v2_unlock_attempts === ${expectedCount})`), 20000);
+      const toastMsg = await client.evalJS('document.getElementById("toast-span").textContent');
+      assert.doesNotMatch(toastMsg, /tries?|remaining|auto-wipe/i);
     }
 
     await client.evalJS(`(() => {
