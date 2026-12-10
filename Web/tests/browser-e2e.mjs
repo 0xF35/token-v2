@@ -249,18 +249,18 @@ test('Headless Chrome E2E: Landing page, mobile layout, Web Worker, and full /ap
     const mobileLanding = await client.evalJS(`(() => {
       const sections = Array.from(document.querySelectorAll('main > section, .ledger-footer'));
       const stuckInvisible = sections.filter(el => getComputedStyle(el).opacity === '0').length;
-      const wipBadge = document.querySelector('#platforms .wip span');
+      const extLinkSpan = document.querySelector('#platforms a[href="https://github.com/0xF35/token-v2/releases/tag/extention_v1.0.0"] span');
       return {
         overflow: document.documentElement.scrollWidth > window.innerWidth,
         stuckInvisible,
         hasProofBoard: !!document.querySelector('.proof-board'),
-        wipText: wipBadge ? wipBadge.textContent.trim() : ''
+        extBadgeText: extLinkSpan ? extLinkSpan.textContent.trim() : ''
       };
     })()`);
     assert.equal(mobileLanding.overflow, false, 'Mobile landing (375px) must not horizontally overflow');
     assert.equal(mobileLanding.stuckInvisible, 0, 'No landing sections may remain invisible on mobile');
     assert.equal(mobileLanding.hasProofBoard, true, 'Responsive zero-DB proof board must stay present on mobile');
-    assert.match(mobileLanding.wipText, /In progress/i, 'Chrome extension card must remain marked In progress');
+    assert.match(mobileLanding.extBadgeText, /Available now/i, 'Chrome extension card must link live release extention_v1.0.0');
 
     // 3. Navigate to /app/ on Mobile (375x812)
     await client.send('Page.navigate', { url: `${baseUrl}/app/` });
