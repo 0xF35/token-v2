@@ -178,8 +178,12 @@ code { font-family: var(--mono); font-size: 0.9em; color: var(--brass); }
 
 /* Hero Section */
 .hero {
+  min-height: calc(100dvh - 58px);
+  display: flex;
+  align-items: center;
+  scroll-margin-top: 58px;
   border-bottom: 1px solid var(--rule);
-  padding: clamp(44px, 7vh, 84px) 0 clamp(52px, 8vh, 92px);
+  padding: clamp(36px, 5vh, 64px) 0;
   background: radial-gradient(65% 60% at 85% 5%, rgba(223, 189, 120, 0.08), transparent 65%), var(--bg);
 }
 
@@ -415,7 +419,11 @@ code { font-family: var(--mono); font-size: 0.9em; color: var(--brass); }
 
 /* Section Polarities (Dark / Slate / Architectural Warm Stone) */
 .section {
-  padding: clamp(58px, 8vh, 98px) 0;
+  min-height: calc(100dvh - 58px);
+  display: flex;
+  align-items: center;
+  scroll-margin-top: 58px;
+  padding: clamp(48px, 6vh, 84px) 0;
   border-bottom: 1px solid var(--rule);
 }
 
